@@ -132,3 +132,34 @@ response. We did not run a separate stress test, so a questions-per-minute limit
 The provider's documented free limit (about 1,000 requests per day and 8,000 tokens per minute
 per model) and the hosted server's own limit (20 requests per minute and 400 per day per IP)
 still apply.
+
+## Evaluation v2 (method; no live results yet)
+
+`scripts/eval_v2.py` (ROADMAP A3) replaces the 25-question check for reporting quality. The old
+25 questions stay as a smoke set.
+
+- **Questions:** `data/eval/questions_v2.jsonl` (written in ROADMAP A2). One JSON object per
+  line: `id`, `question`, `expect` (`answer` / `clarify` / `abstain` / `moodle`),
+  `expected_source_ids` (registry ids; required for `answer`), `expected_fact` (required for
+  `answer`), `split` (`dev` or `test`), optional `author` and `review_status`. The file is
+  validated before every run (`--check` validates only); every problem is reported with its line.
+- **Splits:** prompts may be tuned on `dev`. `test` is frozen and runs only with `--final`.
+- **Metrics, per split:** behaviour match; expected source cited; answers with no citation;
+  citation precision by a judge model (`--judge test-key`, the `TEST_LLM_*` key in `.env`, judge
+  model `TEST_LLM_JUDGE_MODEL` or the provider's answer model); time to first token and total
+  latency (median and p90). Precision = supported / (supported + not supported); "cannot tell"
+  and judge errors are shown apart. The judge sees only the answer sentences that carry the marker
+  and the cited source's title and 240-character snippet (what the UI shows), so a short snippet
+  can make it answer "cannot tell".
+- **Privacy:** only `answer` replies citing public documents are judged. Moodle questions,
+  personal (mail, ASC) replies and any non-document source are never sent to the judge.
+- **Human spot-check:** every run writes `data/eval/spotcheck-v2-<date>-<split>.csv` (gitignored)
+  with a seeded sample of 20 cited answers, one line per citation. A reviewer fills
+  `human_supported` with yes / no / unsure; `--score-spotcheck <file>` prints the human precision
+  and the judge's agreement with the human.
+- **Reporting:** `--append-eval-md` appends a table to this file with the split, model, date,
+  commit, API, index and judge. Mock runs cannot append and cannot use the judge.
+- **Offline:** `make eval-v2-mock` (and `apps/api/tests/test_eval_v2.py` in CI) runs the API in
+  process with the scripted fake model, the demo index and
+  `data/fixtures/eval/questions_v2_sample.jsonl`, with `.env` ignored and no network request.
+  Its numbers check the plumbing only; they are not quality numbers.

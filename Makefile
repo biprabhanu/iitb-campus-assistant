@@ -9,7 +9,8 @@ WEB_PORT ?= 3000
 
 .PHONY: help setup setup-api setup-web dev api web mock-dev test test-api test-web lint fmt \
         ingest ingest-dry reindex moodle-check acceptance screenshots e2e secrets-check tunnel-check \
-        lock docker-build docker-run smoke-hosted mail-login asc-check
+        lock docker-build docker-run smoke-hosted mail-login asc-check \
+        eval-v2 eval-v2-mock
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-15s %s\n",$$1,$$2}'
@@ -70,6 +71,12 @@ mail-login: ## Save your IITB webmail login in the macOS Keychain (prompts; neve
 
 acceptance: ## Live acceptance check against Gemma (needs the tunnel)
 	$(PY) scripts/acceptance_check.py
+
+eval-v2-mock: ## Evaluation v2 offline: fake model, demo index, sample questions (no network)
+	$(PY) scripts/eval_v2.py --mock --questions data/fixtures/eval/questions_v2_sample.jsonl --split all --final --out $${TMPDIR:-/tmp}/campuspilot-eval
+
+eval-v2: ## Evaluation v2, dev split, against the local API (see docs/EVAL.md)
+	$(PY) scripts/eval_v2.py --split dev
 
 e2e: ## Playwright smoke test only
 	cd $(WEB_DIR) && npx playwright test

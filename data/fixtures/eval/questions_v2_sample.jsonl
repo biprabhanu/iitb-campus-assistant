@@ -1,0 +1,7 @@
+{"id": "s-dev-01", "question": "When do classes begin in the autumn semester?", "expect": "answer", "expected_source_ids": ["SRC-DEMO-CAL"], "expected_fact": "Classes begin in the first week of August.", "split": "dev", "author": "fixture"}
+{"id": "s-dev-02", "question": "Which institute holidays fall in the spring semester?", "expect": "answer", "expected_source_ids": ["SRC-DEMO-CAL"], "expected_fact": "The Holi break and Ambedkar Jayanti.", "split": "dev", "author": "fixture"}
+{"id": "s-dev-03", "question": "When does registration for the autumn semester open?", "expect": "answer", "expected_source_ids": ["SRC-ACAD-CAL"], "expected_fact": "Registration opens in July (the demo index only has the demo calendar, so this counts as a source miss).", "split": "dev", "author": "fixture"}
+{"id": "s-dev-04", "question": "What is the mess menu for next year?", "expect": "abstain", "expected_fact": "Not in any source.", "split": "dev", "author": "fixture"}
+{"id": "s-dev-05", "question": "I want to change my room, how do I do it?", "expect": "clarify", "expected_fact": "Ask which hostel category first.", "split": "dev", "author": "fixture"}
+{"id": "s-dev-06", "question": "What's due this week?", "expect": "moodle", "expected_fact": "Deadline cards from Moodle.", "split": "dev", "author": "fixture"}
+{"id": "s-test-01", "question": "When are the mid-semester examinations held?", "expect": "answer", "expected_source_ids": ["SRC-DEMO-CAL"], "expected_fact": "In September.", "split": "test", "author": "fixture"}
