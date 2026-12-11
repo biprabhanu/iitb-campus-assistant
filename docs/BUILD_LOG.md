@@ -101,3 +101,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- B1 (offline slice): grounding guard in the orchestrator. Uncited institutional answers are held back, regenerated once with the same evidence plus one reminder, then replaced by the abstain sentence; link-only routing gets a backend search.
+- B1: the guard is on for cloud models only by default (`GROUNDING_GUARD=cloud`: byok and fallback), so local Gemma keeps its measured 96%/75% behaviour; `all` and `off` are switches.
+- B1: the gate holds tokens until the first valid citation instead of buffering the whole answer, so a cited answer still streams; time to first token now includes the words before the first marker (not measured live yet).
