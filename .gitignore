@@ -244,6 +244,7 @@ data/*.db-*
 *.sqlite
 *.sqlite3
 data/eval/results*.json
+data/eval/spotcheck*.csv
 
 # Frontend
 node_modules/

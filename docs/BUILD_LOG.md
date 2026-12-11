@@ -101,3 +101,11 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- A3 (11 Dec 2026): evaluation v2 lives in `campuspilot/evaluation/` (schema, scoring, judge, SSE client) with `scripts/eval_v2.py` as a thin CLI, so CI tests the same code a live run uses.
+- A3: the question schema forbids unknown fields and requires expected sources and an expected-fact note for `answer` questions; all problems are reported at once with line numbers.
+- A3: the `test` split only runs with `--final`; mock runs cannot append to EVAL.md or use the judge, so plumbing numbers are never reported as quality.
+- A3: citation precision = supported / (supported + not_supported) from a judge model that sees the citing sentences and the 240-char source snippet; cannot_tell and judge errors are counted apart.
+- A3: only `answer` replies citing public `doc` sources are judged or put in the spot-check sheet; Moodle, mail and ASC content never reaches the judge model.
+- A3: the human spot-check is a seeded 20-answer CSV (gitignored, like results JSON); `--score-spotcheck` gives human precision and judge agreement.
+- A3: "answers with no citation" is reported per split, since uncited hosted answers were the main hosted miss (docs/EVAL.md) and B1 targets them.
+- A3: `--mock` runs the API in process (TestClient) on a temp demo index with `.env`, Moodle settings and connectors off, so it makes no network request.
