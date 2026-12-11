@@ -11,17 +11,27 @@ on the 25 team-written questions; hosted Groq 68% / 12% (`docs/EVAL.md`). Index:
 
 ## How scheduled runs work
 
+The owner (Bipra) agreed on 11 Dec 2026 that this work arrives as pull requests on branches,
+not as pushes to `main`. Every rule in `CLAUDE.md` still applies (no co-author or "Generated
+with" lines, stage specific paths, `make test` and the security sweep before every push, never
+force-push, never touch dashboards or Passpoli).
+
 1. `git fetch`, then branch from the latest `main`: `auto/<item-id>-<short-name>`.
-2. Take the **first item below whose status is `todo` and whose blockers are cleared**. Set it to
-   `in_progress` in the same PR.
-3. Do the smallest complete slice of it. One item, or one clearly named part of one, per run.
+2. Choose the work: `gh pr list --state open` first. An item that already has an open PR
+   (branch `auto/<item-id>-*`) is taken. If an open auto PR has review comments asking for
+   changes, address those on its branch before starting anything new. Otherwise take the first
+   item below that is `todo`, has no open PR and has no unmet blocker. Do not edit the status
+   column in auto PRs (that causes merge conflicts); the open PR is the status. Humans update the
+   column when they merge.
+3. Do the smallest complete slice of it: one item, or one clearly named part of one, per run.
 4. `make test` must pass. Add tests for every new behaviour. Never weaken or delete a test to
    make it pass.
-5. Open a PR with: what changed, how it was tested, numbers before and after when an eval applies,
-   and anything left undone. Set the item to `in_review`.
+5. Open a PR with: what changed, how it was tested (with commands), numbers before and after
+   when an eval applies, status words from `CLAUDE.md`, and anything left undone.
 6. Never push to `main`, never merge, never touch secrets, Render or Vercel settings, and never
-   send any request to ASC, webmail or Moodle (offline fixtures only).
-7. If blocked, write the blocker under the item and move to the next item.
+   send any request to ASC, webmail or Moodle (offline fixtures only). Public IITB pages may be
+   fetched politely through the existing ingestion code (robots.txt, 1 request per 2 s per host).
+7. If an item is blocked, say so in the PR or in a comment on the tracking issue and move on.
 
 ## Rules for the evaluation (so the numbers mean something)
 
