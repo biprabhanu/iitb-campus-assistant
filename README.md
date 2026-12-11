@@ -52,7 +52,7 @@ Solid arrows are used in every mode. Dashed arrows are connectors. Webmail, ASC 
 
 ## How to run
 
-Prerequisites: macOS, [uv](https://docs.astral.sh/uv/), Node 20 or newer. For the real model you need your own access to the course server and an SSH alias named `passpoli-llm`, while on campus Wi-Fi or the IITB VPN (the model server is not reachable otherwise). Without that, use mock mode.
+Prerequisites: Windows, Linux or macOS, [uv](https://docs.astral.sh/uv/), Python 3.12+ and Node 20 or newer. For the real model you need your own access to the course server and an SSH alias named `passpoli-llm`, while on campus Wi-Fi or the IITB VPN (the model server is not reachable otherwise). Without that, use mock mode.
 
 ```sh
 git clone https://github.com/biprabhanu/iitb-campus-assistant.git
@@ -60,6 +60,23 @@ cd iitb-campus-assistant
 make setup                 # installs the API and web dependencies
 cp .env.example .env       # untracked; never commit it
 ```
+
+### Windows and Linux (no `make` needed)
+
+`scripts/run.py` has the same commands as the Makefile and needs only Python:
+
+```sh
+python scripts/run.py setup        # API venv + web dependencies + Playwright Chromium
+copy .env.example .env             # Windows (cp on Linux); untracked, never commit it
+python scripts/run.py mock-dev     # then open http://127.0.0.1:3000; Ctrl+C stops both servers
+python scripts/run.py test         # every offline test and linter
+python scripts/run.py help         # all commands
+```
+
+Saved logins use the operating system's credential store through the `keyring` package:
+Windows Credential Manager, the Secret Service (GNOME Keyring or KWallet) on Linux, the Keychain
+on macOS. On Windows, open the model tunnel with `ssh -N passpoli-llm` in a separate terminal
+(OpenSSH is built in), since `ssh -f` does not detach there.
 
 ### Mock (no tunnel, no model)
 

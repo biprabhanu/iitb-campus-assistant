@@ -1,0 +1,97 @@
+# CampusPilot roadmap: from course project to a real student pilot
+
+Goal (decided 11 Dec 2026): a **real pilot for IIT Bombay students**. In order: a fair evaluation,
+better answers, more sources, Windows and Linux support, the features promised in the pre-project
+report. Work is done in 5 days (11–16 Dec 2026) by scheduled Claude sessions, one backlog item at a
+time, each as a pull request that a human reviews.
+
+Baseline on 11 Dec 2026 (commit `7828d83`): 581 backend tests pass on Linux. Local Gemma 96% / 75%
+on the 25 team-written questions; hosted Groq 68% / 12% (`docs/EVAL.md`). Index: 9 sources,
+44 documents, 335 chunks.
+
+## How scheduled runs work
+
+1. `git fetch`, then branch from the latest `main`: `auto/<item-id>-<short-name>`.
+2. Take the **first item below whose status is `todo` and whose blockers are cleared**. Set it to
+   `in_progress` in the same PR.
+3. Do the smallest complete slice of it. One item, or one clearly named part of one, per run.
+4. `make test` must pass. Add tests for every new behaviour. Never weaken or delete a test to
+   make it pass.
+5. Open a PR with: what changed, how it was tested, numbers before and after when an eval applies,
+   and anything left undone. Set the item to `in_review`.
+6. Never push to `main`, never merge, never touch secrets, Render or Vercel settings, and never
+   send any request to ASC, webmail or Moodle (offline fixtures only).
+7. If blocked, write the blocker under the item and move to the next item.
+
+## Rules for the evaluation (so the numbers mean something)
+
+- The question set is split into **dev** (prompts may be tuned on it) and **test** (frozen; run
+  only to report results, never read while changing prompts or retrieval).
+- Every reported number states the split, the model, the date and the commit.
+- The old 25 questions stay as a smoke set. They are not used to report quality any more.
+
+## Backlog
+
+Status: `todo`, `in_progress`, `in_review`, `done`, `blocked`. **H** = needs a human.
+
+### A. Foundations (day 1)
+
+| ID | Item | Done when | Blockers | Status |
+|---|---|---|---|---|
+| A1 | Cross-platform runner: a `scripts/run.py` with `setup`, `dev`, `mock-dev`, `test` that works without `make` or a POSIX shell; secrets already use `keyring` (Windows Credential Manager, Linux Secret Service), so check every remaining macOS-only path (`open`, `pgrep`, `ssh -fN`) and document the Windows and Linux equivalents | `python scripts/run.py test` passes on Linux in CI; CI gets a `windows-latest` job for the API tests; README "How to run" covers Windows | H: Saanvi runs `mock-dev` on her Windows laptop once | in_review |
+| A2 | Held-out question set v2: 150+ questions over the registry, labelled answer / clarify / abstain / moodle, each with expected source ids and an expected-fact note; `split: dev` or `split: test` | File `data/eval/questions_v2.jsonl`; a test checks the schema and that every source id exists | H: at least 50 questions written by a teammate who does not tune prompts (Avyukth or Saanvi) | todo |
+| A3 | Evaluation v2 script: per-split metrics (behaviour, expected source cited, citation precision by a judge model plus a 20-answer human spot-check, latency), JSON results, a table appended to `docs/EVAL.md` | `scripts/eval_v2.py` runs on the mock model offline in CI; live runs need a key | Live runs: H key in `.env` | todo |
+
+### B. Answer quality (days 2–3)
+
+| ID | Item | Done when | Blockers | Status |
+|---|---|---|---|---|
+| B1 | Hosted citations: find why Groq answers come back uncited (router not calling the search tool, or the answer model dropping `[S1]` markers); enforce "search before answering" and "cite or regenerate once, else abstain" for every provider | Hosted, dev split: expected source cited ≥ 60%, behaviour ≥ 85%; then one test-split run reported | H: Groq key for live runs | todo |
+| B2 | Hybrid retrieval: BM25 plus small CPU embeddings (for example bge-small through ONNX), fused by reciprocal rank fusion; keep BM25-only as a switch | Ablation table (BM25 vs hybrid) on the dev split; hosted Docker image still fits the free Render plan | none | todo |
+| B3 | Per-question trace view in the local UI (tools called, chunks retrieved, scores) to debug misses | Visible behind a debug toggle; Playwright test | none | todo |
+
+### C. Sources (days 2–4)
+
+| ID | Item | Done when | Blockers | Status |
+|---|---|---|---|---|
+| C1 | Source expansion batch 1: UG and PG rule books, fee and scholarship pages, academic calendar PDFs, IEOR department pages, library, hospital; proposed as registry rows with tier and handling | Registry PR with a table of each new source, its issuer and why it is official; ingest dry-run output | H: Saanvi approves each row (tier and permission to index) | todo |
+| C2 | OCR for scanned PDFs (Tesseract via OCRmyPDF) so the hostel rules become citable; OCR text is marked "from a scan, verify against the PDF" in source cards | Hostel-rules questions answered with citations in the dev split | none | todo |
+| C3 | Change report on re-ingest: which documents changed hash since the last index release | Printed by the weekly GitHub Action | none | todo |
+
+### D. Features promised in the pre-project report (days 3–5)
+
+| ID | Item | Done when | Blockers | Status |
+|---|---|---|---|---|
+| D1 | Elective feasibility checker, deterministic: slot clashes from official slot timings, prerequisites from ASC course details, semester credit limit; the model only explains the result | Tool + fixtures + tests for clash, missing prerequisite and credit overflow | H: confirm the official slot-time table and the credit limit rule | todo |
+| D2 | Deadlines from PDF attachments in mail (local only): extract PDF text, keep only events whose evidence sentence occurs verbatim, add on click as today | Fixture mails with PDF attachments; tests | none | todo |
+| D3 | Moodle course-file download (local only, read-only, rate-limited, into a folder the student picks) | Fixture-based tests; no live Moodle request in CI | H: a Moodle REST token for one live check (the iCal link cannot download files) | todo |
+
+### E. Pilot readiness (day 5, then ongoing)
+
+| ID | Item | Done when | Blockers | Status |
+|---|---|---|---|---|
+| E1 | Prompt-injection test suite: hostile text inside pages, mails and PDFs must not trigger tool calls or change answers | 20+ adversarial fixtures in CI | none | todo |
+| E2 | Pilot feedback: thumbs up/down with an optional comment, kept in the browser and exported only if the student chooses to | UI + docs | H: decide where opted-in feedback is stored | todo |
+| E3 | Pilot plan and consent text: 20–30 students, what data goes where, how to leave | `docs/PILOT.md` | H: team sign-off; institute permission (below) | todo |
+
+## Human-only items (no scheduled run can do these)
+
+- **Bipra:** add Saanvi's GitHub account as a collaborator with Write access; agree that changes
+  arrive as pull requests; keep the Render and Vercel dashboards.
+- **Keys:** set them yourselves in `.env` (local) or in Render's environment settings. Never paste
+  a key into the chat or into a file in the repo.
+- **IEOR GPU server:** live Gemma evaluation runs need the SSH tunnel on a team member's machine.
+  The shared course server is not meant to serve a campus-wide pilot; decide on a serving plan
+  before the pilot grows.
+- **Institute permission before real users:** automated ASC access (the pre-project report said
+  it would be enabled only after the institute confirms it is permitted), use of the IIT Bombay
+  name, and data handling. Google OAuth apps stay limited to 100 test users until Google verifies
+  them.
+
+## Not in this 5-day plan
+
+- **Fine-tuning a model.** The current misses come from retrieval, prompts and routing, not from
+  model weights, and there is no labelled training data yet. Revisit after the pilot produces
+  logged, consented question and tool-choice data (a small fine-tuned router is the likely first
+  candidate).
+- Mobile apps, accounts, multi-campus support.

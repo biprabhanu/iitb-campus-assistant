@@ -101,3 +101,4 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- Cross-platform runner (11 Dec 2026): scripts/run.py mirrors the Makefile without make or a POSIX shell; children run in their own process groups and Ctrl+C, SIGTERM, SIGHUP or Ctrl+Break stop the whole tree; CI gains a windows-latest API job; docs/ROADMAP.md added.
