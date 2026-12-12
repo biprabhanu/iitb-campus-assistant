@@ -69,6 +69,7 @@ export interface SourceItem {
   checked_at?: string | null;
   kind: SourceKind;
   snippet?: string | null;
+  from_scan?: boolean; // doc text read by OCR from a scanned PDF => "From a scan, verify against the PDF"
   course?: string | null;
   due_at?: string | null; // present => deadline card
   activity_url?: string | null;

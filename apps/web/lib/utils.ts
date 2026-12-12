@@ -189,3 +189,6 @@ const DONE_LABELS: Record<string, string> = {
   asc_course_details: "Read the course details on ASC",
 };
 export const doneLabel = (name: string, fallback: string) => DONE_LABELS[name] ?? fallback;
+
+/** Shown on any doc source whose text was read by OCR from a scanned PDF (`from_scan`). */
+export const SCAN_NOTE = "From a scan, verify against the PDF";

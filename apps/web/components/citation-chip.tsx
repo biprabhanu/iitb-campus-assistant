@@ -1,7 +1,7 @@
 "use client";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ScanText } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
-import { checkedAgo, domainOf } from "@/lib/utils";
+import { SCAN_NOTE, checkedAgo, domainOf } from "@/lib/utils";
 import type { SourceItem } from "@/lib/types";
 
 // Keep the preview clear of the sticky header (top) and the composer (bottom) so it flips
@@ -21,6 +21,12 @@ export function CitationChip({ number, source }: { number: string; source: Sourc
         {meta}
         {checkedAgo(source.checked_at) ? ` · ${checkedAgo(source.checked_at)}` : ""}
       </p>
+      {source.from_scan && (
+        <p className="flex items-center gap-1 text-warning">
+          <ScanText className="h-3 w-3 shrink-0" aria-hidden />
+          {SCAN_NOTE}
+        </p>
+      )}
       {source.snippet && <p className="line-clamp-4 text-foreground/80">{source.snippet}</p>}
       <p className="flex items-center gap-1 pt-0.5 text-accent-text">
         Open source <ExternalLink className="h-3 w-3" aria-hidden />
