@@ -9,6 +9,7 @@ import { Markdown } from "@/components/markdown";
 import { PersonalCards } from "@/components/personal-cards";
 import { SourcesRow } from "@/components/sources-row";
 import { StepsTimeline } from "@/components/steps-timeline";
+import { TraceView } from "@/components/trace-view";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn, prepareCitations } from "@/lib/utils";
 import type { ChatMessage, SourceItem } from "@/lib/types";
@@ -125,6 +126,8 @@ function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuic
             ))}
           </ul>
         )}
+
+        {!streaming && message.trace && <TraceView trace={message.trace} />}
 
         {!streaming && content && (
           <div

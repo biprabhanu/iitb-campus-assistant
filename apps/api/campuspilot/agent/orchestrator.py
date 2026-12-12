@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from campuspilot.agent.asc_intent import CLOUD_REPLY, asc_tool_call, is_asc_personal_question
 from campuspilot.agent.citations import CitationFilter
 from campuspilot.agent.clarify import needs_clarification
+from campuspilot.agent.debug_trace import DebugTrace
 from campuspilot.agent.mail_intent import is_mail_question, mail_tool_call
 from campuspilot.agent.moodle_answer import moodle_sentence
 from campuspilot.agent.personal_answer import personal_sentence
@@ -52,7 +53,12 @@ from campuspilot.schemas.chat import (
     StatusEvent,
     ToolEvent,
 )
-from campuspilot.schemas.tools import GetOfficialLinkInput, GetOfficialLinkOutput
+from campuspilot.schemas.tools import (
+    DocChunkHit,
+    GetOfficialLinkInput,
+    GetOfficialLinkOutput,
+    SearchCampusDocsOutput,
+)
 from campuspilot.tools.cards import number_cards
 from campuspilot.tools.evidence import EvidenceBudget, EvidenceStore
 from campuspilot.tools.registry import (
@@ -101,6 +107,7 @@ class ToolOutcome:
     # The template sentence for a personal-data tool (Moodle, Webmail, ASC), success or failure.
     personal_text: str | None = None
     cards: list[Any] = field(default_factory=list)  # Webmail / ASC cards (ids not yet numbered)
+    hits: list[DocChunkHit] | None = None  # search_campus_docs results, for the debug trace
 
 
 MOODLE_HISTORY_TEXT = "[Moodle results were shown to the user]"
@@ -260,7 +267,8 @@ def _success_outcome(
     links: list[OfficeLink] = []
     if isinstance(output, GetOfficialLinkOutput):
         links = [OfficeLink(title=x.title, url=x.url, issuer=x.issuer) for x in output.links]
-    return ToolOutcome(True, "\n".join(parts), links=links)
+    hits = list(output.hits) if isinstance(output, SearchCampusDocsOutput) else None
+    return ToolOutcome(True, "\n".join(parts), links=links, hits=hits)
 
 
 async def _lookup_office_links(topic: str, timeout_s: float) -> list[OfficeLink]:
@@ -324,8 +332,14 @@ async def run_chat(
             mode="json"
         ),
     )
+    # ROADMAP B3: a per-question trace for the local UI's debug view. Hosted never builds one.
+    debug = DebugTrace() if request.debug and not settings.hosted else None
     try:
-        async for event in _run(request, llm, trace, settings, today or date.today(), started):
+        async for event in _run(
+            request, llm, trace, settings, today or date.today(), started, debug
+        ):
+            if debug is not None and event[0] == "done":
+                yield "trace", debug.to_event(event[1].get("citations", []))
             yield event
     except ProviderError as exc:
         yield _error(trace, exc.code, exc.message, exc.provider, exc.retry_after_s)
@@ -365,8 +379,11 @@ async def _run(
     settings: Settings,
     today: date,
     started: float,
+    debug: DebugTrace | None = None,
 ) -> AsyncIterator[Event]:
     store = EvidenceStore()
+    if debug is not None:
+        debug.store = store
     limitations: list[str] = []
     office_links: list[OfficeLink] = []
     hosted = settings.hosted
@@ -386,6 +403,8 @@ async def _run(
         and is_asc_personal_question(request.message)
     )
     if asc_personal and not local_model:
+        if debug is not None:
+            debug.routing = "cloud_asc_refusal"
         async for event in _cloud_asc_reply(started):
             yield event
         return
@@ -431,8 +450,14 @@ async def _run(
 
     # Step 0: a focused yes/no check for "needs a clarifying question" (see agent/clarify.py).
     if precheck_on and not _is_small_talk(request.message):
+        precheck_started = time.monotonic()
         follow_up = await needs_clarification(llm, request.message, history)
         if follow_up is not None:
+            if debug is not None:
+                debug.routing = "clarify_precheck"
+                debug.add_tool(
+                    "ask_clarification", "control", {}, True, _ms(precheck_started), auto=True
+                )
             trace.tools.append("ask_clarification")
             for state in ("start", "done"):
                 event = ToolEvent(
@@ -446,10 +471,15 @@ async def _run(
         offered_calls = [c for c in reply.tool_calls if c.name in by_name]
         if len(offered_calls) != len(reply.tool_calls):
             reply = LLMReply(content=reply.content, tool_calls=offered_calls)
+        forced = False
         if mail_turn and not reply.tool_calls and not trace.tools:
-            reply = _forced_mail(request.message)
+            reply, forced = _forced_mail(request.message), True
+            if debug is not None:
+                debug.routing = "forced_mail"
         if asc_turn and not reply.tool_calls and not trace.tools:
-            reply = _forced_asc(request.message)
+            reply, forced = _forced_asc(request.message), True
+            if debug is not None:
+                debug.routing = "forced_asc"
         # Only when NO tool has run yet: a Moodle-only or link-only turn is fine as it is.
         if (
             not reply.tool_calls
@@ -457,8 +487,12 @@ async def _run(
             and "search_campus_docs" in by_name
             and not _is_small_talk(request.message)
         ):
-            reply = _forced_search(request.message)
+            reply, forced = _forced_search(request.message), True
+            if debug is not None:
+                debug.routing = "forced_search"
         if not reply.tool_calls:
+            if debug is not None:
+                debug.routing = "no_tools"
             final_reply = reply
             break
         messages.append(
@@ -488,9 +522,21 @@ async def _run(
                 continue
             trace.tools.append(spec.name)
             yield "tool", ToolEvent(name=spec.name, label=spec.label, state="start").model_dump()
+            tool_started = time.monotonic()
             outcome = await _execute_tool(
                 spec, call.arguments, store, spec.timeout_s or settings.tool_timeout_s, budget
             )
+            if debug is not None:
+                debug.add_tool(
+                    spec.name,
+                    spec.kind,
+                    call.arguments,
+                    outcome.ok,
+                    _ms(tool_started),
+                    auto=forced,
+                    hits=outcome.hits,
+                    cards=len(outcome.cards) if spec.kind in ("mail", "asc") else None,
+                )
             state = "done" if outcome.ok else "error"
             yield "tool", ToolEvent(name=spec.name, label=spec.label, state=state).model_dump()
             if outcome.personal_text:
@@ -525,7 +571,12 @@ async def _run(
             "tool",
             ToolEvent(name=link_spec.name, label=link_spec.label, state="start").model_dump(),
         )
+        tool_started = time.monotonic()
         outcome = await _execute_tool(link_spec, args, store, settings.tool_timeout_s, budget)
+        if debug is not None:
+            debug.add_tool(
+                link_spec.name, link_spec.kind, args, outcome.ok, _ms(tool_started), auto=True
+            )
         state = "done" if outcome.ok else "error"
         yield (
             "tool",
