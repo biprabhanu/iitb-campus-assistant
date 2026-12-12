@@ -107,3 +107,4 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - C4: short names in the notes come only from the list's own abbreviations or the unit's host name (ME, CSE, HSS, C-MInDS); course-code prefixes were not added because no official page was checked for them in this run.
 - C4: `get_official_link` keeps a 2-4 letter all-capitals word even if it is a stopword ("ME", "IT"); a topic written entirely in capitals keeps none.
 - C4: the approval gate (`get_official_link` offers only `ingest` and `link_only` rows) is copied line for line from the C1 pull request, so the 32 proposed rows are not offered on main whichever pull request merges first.
+- C4: Saanvi approved all 32 rows on 12 Dec 2026; they are `link_only` (the suggested handling): the official link is offered, no department site is fetched or indexed.

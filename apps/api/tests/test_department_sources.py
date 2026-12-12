@@ -1,10 +1,10 @@
 """Roadmap C4: department, centre and school websites proposed as registry rows.
 
 The rows come from the official IIT Bombay list of academic units
-(https://www.iitb.ac.in/academic-units, checked 12 Dec 2026). They are proposals
-(`needs_review`): never fetched, indexed or offered as links until a human approves them.
-The lookup tests approve them in a temporary copy of the real registry, so they check the real
-rows' titles and notes, not synthetic ones.
+(https://www.iitb.ac.in/academic-units, checked 12 Dec 2026). They were proposed as
+`needs_review` and approved by Saanvi on 12 Dec 2026 as `link_only`: the link is offered,
+nothing is fetched or indexed. The lookup tests use the real registry. The approval-gate test
+puts the same rows back to `needs_review` in a temporary copy and checks they are not offered.
 """
 
 from __future__ import annotations
@@ -40,8 +40,8 @@ def _c4_rows():
     return [r for r in load_registry() if r.id.startswith(C4_PREFIXES)]
 
 
-def _approved_registry(tmp_path: Path) -> Path:
-    """A copy of the real registry in which every C4 row is approved (handling `ingest`)."""
+def _registry_with_c4_handling(tmp_path: Path, handling: str) -> Path:
+    """A copy of the real registry in which every C4 row has the given handling."""
     src = get_settings().campuspilot_registry_csv
     with open(src, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -49,7 +49,7 @@ def _approved_registry(tmp_path: Path) -> Path:
         rows = list(reader)
     for row in rows:
         if row["id"].startswith(C4_PREFIXES):
-            row["handling"] = "ingest"
+            row["handling"] = handling
     out = tmp_path / "registry.csv"
     with open(out, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
@@ -73,10 +73,10 @@ def test_c4_rows_match_the_official_list() -> None:
     assert not any("IEOR" in i for i in ids)  # IEOR is proposed in C1, not here
 
 
-def test_c4_rows_are_proposals_on_iitb_hosts() -> None:
+def test_c4_rows_are_approved_links_on_iitb_hosts() -> None:
     for r in _c4_rows():
         url = urlparse(r.url)
-        assert r.handling == "needs_review", r.id
+        assert r.handling == "link_only", r.id  # approved 12 Dec 2026: link, never fetched
         assert r.authority_tier == 1, r.id
         assert url.scheme == "https", r.id
         assert url.netloc.endswith(".iitb.ac.in"), r.id
@@ -101,13 +101,19 @@ def test_registry_ids_stay_unique() -> None:
 # ---------- approval gate ----------
 
 
-def test_unapproved_department_rows_are_never_offered() -> None:
+def test_unapproved_department_rows_are_never_offered(tmp_path) -> None:
+    registry = _registry_with_c4_handling(tmp_path, "needs_review")
     for topic in ("Mechanical", "ME", "Computer Science and Engineering", "IDC School of Design"):
-        links = get_official_link(GetOfficialLinkInput(topic=topic)).links
+        links = get_official_link(GetOfficialLinkInput(topic=topic), registry).links
         assert not any(link.source_id.startswith(C4_PREFIXES) for link in links), topic
 
 
-# ---------- lookup by name and by short name (after approval) ----------
+def test_blocked_department_rows_are_never_offered(tmp_path) -> None:
+    registry = _registry_with_c4_handling(tmp_path, "blocked")
+    assert _top("Mechanical", registry) is None
+
+
+# ---------- lookup by name and by short name (real registry) ----------
 
 
 @pytest.mark.parametrize(
@@ -146,17 +152,22 @@ def test_unapproved_department_rows_are_never_offered() -> None:
         ("entrepreneurship", "SRC-SCHOOL-DSSE"),
     ],
 )
-def test_approved_unit_found_by_name_and_short_name(tmp_path, topic, expected) -> None:
-    assert _top(topic, _approved_registry(tmp_path)) == expected
+def test_unit_found_by_name_and_short_name(topic, expected) -> None:
+    assert _top(topic) == expected
 
 
-def test_existing_links_unchanged_after_approval(tmp_path) -> None:
-    """Approving the C4 rows must not take over lookups for the existing offices and portals."""
-    registry = _approved_registry(tmp_path)
-    assert _top("academic calendar", registry) == "SRC-ACAD-CAL"
-    assert _top("hostel maintenance complaint", registry) == "SRC-SUPPORT"
-    assert _top("Moodle", registry) == "SRC-MOODLE"
-    assert _top("code of conduct", registry) in {"SRC-DOSA-RULES", "SRC-DOSA-CODE-PDF"}
+def test_link_carries_the_registry_url() -> None:
+    links = get_official_link(GetOfficialLinkInput(topic="ME department")).links
+    assert links[0].url == "https://www.me.iitb.ac.in/"
+    assert links[0].issuer == "Department of Mechanical Engineering"
+
+
+def test_existing_links_unchanged_after_approval() -> None:
+    """The C4 rows must not take over lookups for the existing offices and portals."""
+    assert _top("academic calendar") == "SRC-ACAD-CAL"
+    assert _top("hostel maintenance complaint") == "SRC-SUPPORT"
+    assert _top("Moodle") == "SRC-MOODLE"
+    assert _top("code of conduct") in {"SRC-DOSA-RULES", "SRC-DOSA-CODE-PDF"}
 
 
 # ---------- short all-caps codes ----------
