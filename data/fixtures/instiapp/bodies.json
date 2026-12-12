@@ -1,0 +1,32 @@
+[
+  {
+    "id": "b-0001",
+    "str_id": "demo-coding-club",
+    "name": "Demo Coding Club",
+    "short_description": "Fixture club: weekly coding sessions and workshops."
+  },
+  {
+    "id": "b-0002",
+    "str_id": "demo-photography-club",
+    "name": "Demo Photography Club",
+    "short_description": "Fixture club: photo walks and exhibitions."
+  },
+  {
+    "id": "b-0003",
+    "str_id": "demo-literary-club",
+    "name": "Demo Literary Club",
+    "short_description": "Fixture club: book readings and debates."
+  },
+  {
+    "id": "b-0004",
+    "str_id": "demo-hostel-3-council",
+    "name": "Demo Hostel 3 Council",
+    "short_description": "Fixture hostel council for Hostel 3."
+  },
+  {
+    "id": "b-0005",
+    "str_id": "nameless",
+    "name": "",
+    "short_description": "Malformed fixture row (no name)."
+  }
+]

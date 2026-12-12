@@ -1,0 +1,67 @@
+[
+  {
+    "id": "h-1",
+    "name": "Hostel 1",
+    "short_name": "H1",
+    "long_name": "Hostel 1",
+    "mess": [
+      {
+        "id": "m-7",
+        "day": 7,
+        "breakfast": "Poha (fixture)",
+        "lunch": "Rajma rice (fixture)",
+        "snacks": "Samosa (fixture)",
+        "dinner": "Paneer curry (fixture)",
+        "hostel": "h-3"
+      }
+    ]
+  },
+  {
+    "id": "h-3",
+    "name": "Hostel 3",
+    "short_name": "H3",
+    "long_name": "Hostel 3",
+    "mess": [
+      {
+        "id": "m-1",
+        "day": 1,
+        "breakfast": "Idli sambar (fixture)",
+        "lunch": "Chole rice (fixture)",
+        "snacks": "Tea and biscuits (fixture)",
+        "dinner": "Dal tadka (fixture)",
+        "hostel": "h-3"
+      },
+      {
+        "id": "m-7",
+        "day": 7,
+        "breakfast": "Aloo paratha (fixture)",
+        "lunch": "Veg biryani (fixture)",
+        "snacks": "Pakora (fixture)",
+        "dinner": "Mixed veg (fixture)",
+        "hostel": "h-3"
+      },
+      {
+        "id": "m-bad",
+        "day": 9,
+        "breakfast": "Invalid day (fixture)"
+      }
+    ]
+  },
+  {
+    "id": "h-12",
+    "name": "Hostel 12",
+    "short_name": "H12",
+    "long_name": "Demo House",
+    "mess": [
+      {
+        "id": "m-7",
+        "day": 7,
+        "breakfast": "Upma (fixture)",
+        "lunch": "Kadhi rice (fixture)",
+        "snacks": "Vada pav (fixture)",
+        "dinner": "Egg curry (fixture)",
+        "hostel": "h-3"
+      }
+    ]
+  }
+]

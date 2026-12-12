@@ -126,6 +126,17 @@ class Settings(BaseSettings):
     gcal_timezone: str = "Asia/Kolkata"
     gcal_reminder_minutes: int = 30
 
+    # --- InstiApp public data (roadmap C6): read-only, no login, tier 2. Off by default until a
+    # team member has done the one live check and confirmed InstiApp's terms allow this use.
+    # Public data only, so it is not a "connector" and is not forced off in hosted mode.
+    # CONNECTORS_DEMO=true serves data/fixtures/instiapp instead of the live API.
+    instiapp_enabled: bool = False
+    instiapp_api_base: str = "https://api.insti.app/api"  # server setting, never from a client
+    instiapp_web_base: str = "https://insti.app"  # links in source cards
+    instiapp_timeout_s: float = 10.0
+    instiapp_min_interval_s: float = 2.0  # one request at a time, at least 2 s apart
+    instiapp_cache_ttl_s: int = 900
+
     # One short extra model call that decides "ask a clarifying question?" (agent/clarify.py).
     clarify_precheck: bool = True
     # After a document search, also look up registry portal links (agent/orchestrator.py).
@@ -147,6 +158,10 @@ class Settings(BaseSettings):
     @property
     def gcal_on(self) -> bool:
         return self.gcal_enabled and not self.hosted
+
+    @property
+    def instiapp_on(self) -> bool:
+        return self.instiapp_enabled
 
     @property
     def enabled_connectors(self) -> list[str]:

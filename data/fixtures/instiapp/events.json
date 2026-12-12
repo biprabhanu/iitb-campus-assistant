@@ -1,0 +1,115 @@
+{
+  "count": 7,
+  "data": [
+    {
+      "id": "e-0001",
+      "str_id": "intro-to-git-workshop-fixture",
+      "name": "Intro to Git workshop (fixture)",
+      "description": "Hands-on Git basics. Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": "2026-12-14T18:00:00+05:30",
+      "end_time": "2026-12-14T20:00:00+05:30",
+      "all_day": false,
+      "venues": [
+        {
+          "id": "v-1",
+          "name": "LH 101",
+          "short_name": "LH101"
+        }
+      ],
+      "bodies": [
+        {
+          "id": "b-0001",
+          "str_id": "demo-coding-club",
+          "name": "Demo Coding Club",
+          "short_description": "Fixture club: weekly coding sessions and workshops."
+        }
+      ],
+      "website_url": null
+    },
+    {
+      "id": "e-0002",
+      "str_id": "night-sky-photo-walk-fixture",
+      "name": "Night sky photo walk (fixture)",
+      "description": "Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": "2026-12-18T21:00:00+05:30",
+      "end_time": "2026-12-18T23:30:00+05:30",
+      "all_day": false,
+      "venues": [
+        {
+          "id": "v-2",
+          "name": "Gymkhana Grounds",
+          "short_name": "Gymkhana"
+        }
+      ],
+      "bodies": [
+        {
+          "id": "b-0002",
+          "str_id": "demo-photography-club",
+          "name": "Demo Photography Club",
+          "short_description": "Fixture club: photo walks and exhibitions."
+        }
+      ]
+    },
+    {
+      "id": "e-0003",
+      "str_id": "winter-fest-volunteers-meet-fixture",
+      "name": "Winter fest volunteers meet (fixture)",
+      "description": "Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": "2026-12-30T17:00:00+05:30",
+      "end_time": "2026-12-30T18:00:00+05:30",
+      "all_day": false,
+      "venues": [],
+      "bodies": []
+    },
+    {
+      "id": "e-0004",
+      "str_id": "past-quiz-night-fixture",
+      "name": "Past quiz night (fixture)",
+      "description": "Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": "2026-12-01T19:00:00+05:30",
+      "end_time": "2026-12-01T21:00:00+05:30",
+      "all_day": false,
+      "venues": [],
+      "bodies": [
+        {
+          "id": "b-0003",
+          "str_id": "demo-literary-club",
+          "name": "Demo Literary Club",
+          "short_description": "Fixture club: book readings and debates."
+        }
+      ]
+    },
+    {
+      "id": "e-0005",
+      "str_id": "book-exhibition-fixture",
+      "name": "Book exhibition (fixture)",
+      "description": "Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": "2026-12-12T10:00:00+05:30",
+      "end_time": "2026-12-15T18:00:00+05:30",
+      "all_day": true,
+      "venues": [
+        {
+          "id": "v-3",
+          "name": "Central Library foyer",
+          "short_name": "Library"
+        }
+      ],
+      "bodies": [
+        {
+          "id": "b-0003",
+          "str_id": "demo-literary-club",
+          "name": "Demo Literary Club",
+          "short_description": "Fixture club: book readings and debates."
+        }
+      ]
+    },
+    {
+      "id": "e-0006",
+      "str_id": "no-start-fixture",
+      "name": "Event without a start time (fixture)",
+      "description": "Fixture for tests and the offline demo; not a real announcement.",
+      "start_time": null
+    },
+    "not an event"
+  ]
+}

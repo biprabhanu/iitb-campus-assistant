@@ -551,3 +551,30 @@ are never read." plus a "Refresh ASC data" button (shows `refreshed_at`).
 **`make asc-check`** (`scripts/asc_check.py`): uses the Keychain login, prints counts only:
 timetable slots, current courses, registration window open/closed + count, scholarship month view (a note, no fee rows), profile
 fields filled, offered IE courses Autumn 2026.
+
+## 12. InstiApp public data (roadmap C6; read-only, no login)
+
+**Flag:** `INSTIAPP_ENABLED` (default `false`). Public data, so it is allowed in local and hosted
+mode and for every model; it is off until the live check below. `CONNECTORS_DEMO=true` serves the
+fixtures in `data/fixtures/instiapp/` and makes no request.
+
+**Tools** (kind `doc`; results are evidence blocks with `tier="2"`, cited like documents):
+
+| Tool | Input | Reads |
+|---|---|---|
+| `instiapp_events` | `query?` (≤200), `days` 1–30 (7), `limit` 1–8 (5) | `GET {INSTIAPP_API_BASE}/events`; keeps events that start in the window or are going on now; ranked by query words matched, then start time |
+| `instiapp_find_body` | `name` (≤120) | `GET .../bodies`; top 5 by name and short description |
+| `instiapp_mess_menu` | `hostel` (H3, Hostel 3, a hostel name), `day` today/tomorrow/Mon..Sun | `GET .../mess`; day numbers 1 = Monday ... 7 = Sunday, IST |
+
+**Source cards:** issuer "InstiApp (IIT Bombay Gymkhana, student-run)", URL
+`{INSTIAPP_WEB_BASE}/event/<str_id>`, `/org/<str_id>` or `/mess`, `checked_at` = fetch date,
+`demo: true` for fixtures.
+
+**Client:** GET only, no cookies or auth headers, User-Agent as the ingester, one request at a
+time at least `INSTIAPP_MIN_INTERVAL_S=2` apart, memory cache `INSTIAPP_CACHE_TTL_S=900`, timeout
+`INSTIAPP_TIMEOUT_S=10`. Errors (never cached): 401/403 = "InstiApp asks for a login for this
+data, so it is not read."; other status = "InstiApp answered with HTTP <code>."; bad JSON,
+timeout and connection errors each have one friendly line. Malformed rows are skipped.
+
+**Pending (human):** one live check of the API base, the JSON shapes, the day numbering and the
+page links, plus confirming that InstiApp's terms allow this use (roadmap C6).

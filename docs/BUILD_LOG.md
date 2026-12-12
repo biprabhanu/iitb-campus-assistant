@@ -101,3 +101,7 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- C6 (12 Dec 2026): InstiApp public data as three `doc`-kind tools (events, bodies, mess menu) cited as tier 2; read at question time, not indexed.
+- C6: InstiApp is off by default (`INSTIAPP_ENABLED=false`) until a team member checks the live API shapes and InstiApp's terms; public data, so not forced off in hosted mode.
+- C6: API shapes and page links come from offline fixtures only (no request to InstiApp from scheduled runs); parsers skip malformed rows instead of guessing.
+- C6: client is GET-only, one request at a time at least 2 s apart, 15 min memory cache, failures never cached; 401/403 reported as "needs a login".
