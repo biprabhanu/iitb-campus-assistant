@@ -5,7 +5,9 @@ CampusPilot answers only from the pages listed here. The list lives in
 of each row (checked 2026-11-26) is in [`data/sources/AUDIT.md`](../data/sources/AUDIT.md).
 
 Handling values: `ingest` means fetched, parsed and searchable. `link_only` means the app shows the
-official link but never fetches the content. `blocked` and `needs_review` are not used by any row today.
+official link but never fetches the content. `needs_review` marks a proposed row that a human has
+not approved yet: it is never fetched, indexed or offered as a link (see "Proposed sources" below).
+`blocked` is not used by any row today.
 
 ## Source table
 
@@ -73,3 +75,34 @@ PDFs failed text extraction (scanned or empty) and are stored as `failed`, never
   and point to the responsible office. The ranking boost is the code-level mechanism. Nothing in
   the code silently drops the lower-tier source.
 - **Student-body pages never override an office.** This is the rule behind the tier 2 label.
+
+## Proposed sources (`needs_review`)
+
+New sources arrive as proposals (roadmap rule 8). A pull request adds the rows to the registry with
+handling `needs_review`; Saanvi approves each row (tier and permission to index) in that pull
+request, and only then is the row switched to `ingest` or `link_only`. Until then:
+
+- `scripts/ingest.py` skips the row (the dry run prints `skip`), and `ingest_source` never fetches it;
+- `get_official_link` never offers it, so students never see an unapproved link;
+- `python scripts/check_proposed_sources.py` reads each host's robots.txt and sends one HEAD
+  request per proposed URL through the polite `Fetcher`, and prints the proposal table for the
+  pull request. A robots.txt that cannot be read is reported as `unknown`, not as allowed.
+
+Batch 1 (roadmap C1, proposed 12 Dec 2026): Academic Office rule books (UG page and PG page),
+fee pages (on-roll and new entrants), scholarships, DoSA rules and regulations, four IEOR
+department pages, the Central Library and two IIT Hospital pages. The academic calendar PDFs need
+no new row: `SRC-ACAD-CAL` already fetches the PDFs linked from the calendar page.
+
+Batch 1 was approved by Saanvi on 12 Dec 2026 with the suggested handling: 12 rows `ingest`, and
+`SRC-LIBRARY` `link_only` (not reachable from the cloud session). A test ingest into a scratch
+database on 12 Dec 2026 gave 50 indexed documents and 230 chunks for the 12 `ingest` rows. Known
+gaps from that run:
+
+- Nine PDFs linked from the two rules pages return "Page not found" on acad.iitb.ac.in, among them
+  the current UG rule book (`UG_RULE BOOK_14.08.2026(new).pdf`) and the dated M.Tech, M.Sc, MS by
+  Research, MA by Research, Ph.D. and exit-degree rules. For the UG rule book, the URL with the
+  file name exactly as linked (literal parentheses) also returns Drupal's "Page not found", so
+  that link is broken on the official page; the other eight were requested once each. Those PDFs
+  cannot be cited until the links work.
+- Three 2026-27 fee circulars are scans with no text layer and are stored as `failed`. OCR
+  (roadmap C2) would make them citable.
