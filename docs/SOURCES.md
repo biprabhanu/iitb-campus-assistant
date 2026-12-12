@@ -92,3 +92,17 @@ Batch 1 (roadmap C1, proposed 12 Dec 2026): Academic Office rule books (UG page 
 fee pages (on-roll and new entrants), scholarships, DoSA rules and regulations, four IEOR
 department pages, the Central Library and two IIT Hospital pages. The academic calendar PDFs need
 no new row: `SRC-ACAD-CAL` already fetches the PDFs linked from the calendar page.
+
+Batch 1 was approved by Saanvi on 12 Dec 2026 with the suggested handling: 12 rows `ingest`, and
+`SRC-LIBRARY` `link_only` (not reachable from the cloud session). A test ingest into a scratch
+database on 12 Dec 2026 gave 50 indexed documents and 230 chunks for the 12 `ingest` rows. Known
+gaps from that run:
+
+- Nine PDFs linked from the two rules pages return "Page not found" on acad.iitb.ac.in, among them
+  the current UG rule book (`UG_RULE BOOK_14.08.2026(new).pdf`) and the dated M.Tech, M.Sc, MS by
+  Research, MA by Research, Ph.D. and exit-degree rules. For the UG rule book, the URL with the
+  file name exactly as linked (literal parentheses) also returns Drupal's "Page not found", so
+  that link is broken on the official page; the other eight were requested once each. Those PDFs
+  cannot be cited until the links work.
+- Three 2026-27 fee circulars are scans with no text layer and are stored as `failed`. OCR
+  (roadmap C2) would make them citable.

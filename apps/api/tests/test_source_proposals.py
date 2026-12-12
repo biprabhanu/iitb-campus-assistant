@@ -38,6 +38,24 @@ class _ScriptedFetcher(Fetcher):
         return FetchResult(url, status, body, "text/plain", url, error=error)
 
 
+# Batch 1 (C1), approved by Saanvi on 12 Dec 2026 with the handling suggested in the PR.
+BATCH1_HANDLING = {
+    "SRC-ACAD-RULES": "ingest",
+    "SRC-ACAD-RULES-PG": "ingest",
+    "SRC-FEES-ONROLL": "ingest",
+    "SRC-FEES-NEW": "ingest",
+    "SRC-SCHOLARSHIPS": "ingest",
+    "SRC-DOSA-RULES-PAGE": "ingest",
+    "SRC-IEOR-HOME": "ingest",
+    "SRC-IEOR-ACAD": "ingest",
+    "SRC-IEOR-COURSES": "ingest",
+    "SRC-IEOR-TIMETABLE": "ingest",
+    "SRC-LIBRARY": "link_only",  # not reachable from the cloud session: link only
+    "SRC-HOSPITAL": "ingest",
+    "SRC-HOSPITAL-RULES": "ingest",
+}
+
+
 def _row(source_id: str, url: str, handling: str = "needs_review"):
     return make_source(source_id, handling=handling).model_copy(update={"url": url})
 
@@ -160,15 +178,34 @@ def test_validate_registry_flags_bad_rows() -> None:
     ]
 
 
-def test_real_registry_is_valid_and_proposals_are_https_iitb() -> None:
+def test_real_registry_is_valid_and_new_rows_are_https_iitb() -> None:
     rows = load_registry()
     assert validate_registry(rows) == []
-    proposed = proposed_rows(rows)
-    assert proposed, "batch 1 proposals are in the registry"
-    for r in proposed:
+    by_id = {r.id: r for r in rows}
+    checked = [by_id[i] for i in BATCH1_HANDLING] + proposed_rows(rows)
+    for r in checked:
         assert r.url.startswith("https://"), r.id
         host = r.url.split("/")[2]
         assert host == "iitb.ac.in" or host.endswith(".iitb.ac.in"), r.id
+
+
+def test_batch1_rows_have_the_approved_handling() -> None:
+    by_id = {r.id: r for r in load_registry()}
+    assert {i: by_id[i].handling for i in BATCH1_HANDLING} == BATCH1_HANDLING
+
+
+def test_real_registry_offers_approved_batch1_links() -> None:
+    expected = {
+        "fee structure": {"SRC-FEES-ONROLL", "SRC-FEES-NEW"},
+        "scholarship": {"SRC-SCHOLARSHIPS"},
+        "UG rule book": {"SRC-ACAD-RULES"},
+        "IEOR courses": {"SRC-IEOR-COURSES"},
+        "hospital": {"SRC-HOSPITAL", "SRC-HOSPITAL-RULES"},
+        "central library": {"SRC-LIBRARY"},
+    }
+    for topic, ids in expected.items():
+        links = get_official_link(GetOfficialLinkInput(topic=topic)).links
+        assert links and links[0].source_id in ids, topic
 
 
 # ---------- proposed rows are never used before approval ----------

@@ -108,3 +108,5 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - C1: one row per page whose linked PDFs hold the content (UG rules page, PG rules page, fee pages, scholarship page), so the existing one-level PDF crawl picks up the rule books and circulars; no per-PDF rows.
 - C1: hospital rows point at the frame pages (`hospi_intro.html`, `hospirules.html`) because `www.iitb.ac.in/hospital/` is a frameset with no text; the institute home page links `newsurveys.iitb.ac.in/hospital/`, which failed the TLS handshake from the cloud session, so it is not proposed.
 
+- C1: Saanvi approved all 13 rows on 12 Dec 2026; 12 switched to `ingest`, SRC-LIBRARY to `link_only` (the suggested handling).
+- C1: a test ingest (scratch DB, Passpoli fallback off) gave 50 documents and 230 chunks; nine rule-book PDFs 404 on the official site, including the current UG rule book, and three 2026-27 fee circulars are scans without text (C2 OCR would cover them).
