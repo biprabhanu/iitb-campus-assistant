@@ -146,6 +146,22 @@ def _to_hit(row: sqlite3.Row) -> DocChunkHit:
 # ---------- get_official_link ----------
 
 
+def link_topic_tokens(topic: str) -> list[str]:
+    """Tokens for a link lookup: `tokenize`, but a short all-caps code is kept even if it is a
+    stopword, so "ME" (Mechanical Engineering) or "IT" still count. A topic written entirely in
+    capitals ("WHERE IS THE ME OFFICE") keeps no stopwords, because there capitals carry no signal.
+    """
+    words = re.findall(r"[A-Za-z0-9]+", topic)
+    keep_codes = not (len(words) > 1 and topic.upper() == topic)
+    tokens = []
+    for word in words:
+        low = word.lower()
+        is_code = keep_codes and 2 <= len(word) <= 4 and word.isupper()
+        if low not in STOPWORDS or is_code:
+            tokens.append(low)
+    return list(dict.fromkeys(tokens))  # unique, keep order
+
+
 def _stem(word: str) -> str:
     """Very small stemmer so 'complaints' matches 'complaint'."""
     for suffix in ("ing", "es", "s", "ed"):
@@ -156,6 +172,9 @@ def _stem(word: str) -> str:
 
 def _stems(text: str) -> set[str]:
     return {_stem(t) for t in re.findall(r"[a-z0-9]+", text.lower())}
+
+
+_LINKABLE_HANDLING = frozenset({"ingest", "link_only"})
 
 
 def _link_score(topic_tokens: list[str], row: SourceRow) -> int:
@@ -185,13 +204,14 @@ def get_official_link(
     """Look up portal/office links in data/sources/registry.csv.
 
     Reads the CSV directly (not the database), so links work on a fresh clone before
-    anything has been ingested.
+    anything has been ingested. Only approved rows are offered: `blocked` rows and proposed
+    `needs_review` rows (not yet approved by a human) are never shown.
     """
-    tokens = tokenize(args.topic)
+    tokens = link_topic_tokens(args.topic)
     if not tokens:
         return GetOfficialLinkOutput()
     try:
-        rows = [r for r in load_registry(registry_path) if r.handling != "blocked"]
+        rows = [r for r in load_registry(registry_path) if r.handling in _LINKABLE_HANDLING]
     except (OSError, ValueError, csv.Error):  # missing or malformed registry: no links
         return GetOfficialLinkOutput()
     scored = [(_link_score(tokens, r), r) for r in rows]
