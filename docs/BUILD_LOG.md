@@ -106,3 +106,4 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - C2: the scan marker is document-level (`documents.parser = pymupdf+ocr`), read at query time, so the index schema and the released index format do not change.
 - C2: `from_scan` added to DocChunkHit and SourceItem (CONTRACT §5); evidence blocks get `note="From a scan, verify against the PDF"`; source card and citation preview show the same text.
 - C2: SRC-HOSTEL-RULES back to `ingest` (as in MASTER_BUILD_PROMPT.md); needs_human_review by Saanvi. CI and the index build install `tesseract-ocr`.
+- C2: Saanvi approved switching SRC-HOSTEL-RULES back to `ingest` on 12 Dec 2026. Live test ingest with Tesseract 5.3.4 (scratch DB, Passpoli fallback off): the hostel rules PDF indexed as `pymupdf+ocr` with 3 chunks; with C1's fee rows approved, the four 2026-27 fee-circular documents that fail without OCR were indexed as `pymupdf+ocr` too.
