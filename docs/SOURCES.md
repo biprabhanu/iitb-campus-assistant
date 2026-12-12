@@ -23,6 +23,10 @@ Counts are indexed documents and chunks from the audit. A "document" is a page o
 | SRC-CONTACT | Contact Us | IIT Bombay | 1 | ingest | Institute contact page (text only) | 2 / 23 |
 | SRC-GYMKHANA | Students' Gymkhana | Students' Gymkhana | 2 | ingest | Student body. Never outranks tier 1. No robots.txt (404), nothing disallowed | 1 / 8 |
 | SRC-HOSTEL-FAQ | Hostel FAQs and Guidelines | Hostel Affairs Council | 2 | ingest | Secondary guidance from a student body. Answers come from the page's FAQ data | 1 / 28 |
+| SRC-UGWIKI-HOME | UG Wiki (UGAC) | Undergraduate Academic Council (UGAC) and Student Support Services | 2 | link_only | Added 12 Dec 2026 at Saanvi's request. Home page is a table of contents, so link only | 0 / 0 |
+| SRC-UGWIKI-BOOKLET | UG Wiki Course Booklet (UGAC) | UGAC and Student Support Services | 2 | ingest | Student-council guide: registration, minors, honours, tagging, research, FAQs. robots.txt allows all. Never outranks tier 1 | 1 / 31 (test ingest, 12 Dec 2026) |
+| SRC-UGWIKI-NPTEL | NPTEL Course Registration Guide (UG Wiki) | UGAC and Student Support Services | 2 | ingest | Student-council guide to NPTEL/SWAYAM credit | 1 / 11 (test ingest, 12 Dec 2026) |
+| SRC-SSS-MINOR-GUIDE | Minor Info Guide (Student Support Services) | Student Support Services (SSS) | 2 | ingest | Google Doc (outside iitb.ac.in, added at Saanvi's request) read through its plain `mobilebasic` view. It is an index of department-wise minor documents; 10 of those are Drive files whose download URLs robots.txt disallows, so only the index is indexed | 1 / 2 (test ingest, 12 Dec 2026) |
 | SRC-ASC | Academic Systems Portal (ASC) | Academic Systems | 1 | link_only | Login portal. Link only, no content fetched | 0 / 0 |
 | SRC-MOODLE | Moodle | IIT Bombay | 1 | link_only | Login portal. Data is read only through the Moodle API tools, not by crawling | 0 / 0 |
 | SRC-SUPPORT | IIT Bombay Support Portal | IIT Bombay services | 1 | link_only | Hostel maintenance and IT ticket portal. Link only | 0 / 0 |
