@@ -197,7 +197,7 @@ Local mode (`DEPLOY_MODE=local`, the default) behaves as in §2–§9, except §
 | lead | as §1, plus `campuspilot/llm/providers.py`, `DEPLOY_MASTER_PROMPT.md`, `.python-version`, `.nvmrc`, root configs |
 | backend | `campuspilot/{main.py,api/,agent/,llm/ (not providers.py),tools/}`, `tests/test_api*`, `tests/test_agent*`, `tests/test_llm*`, `tests/test_hosted*`, `tests/test_privacy*` |
 | moodle | `campuspilot/moodle/`, `scripts/moodle_check.py`, `tests/test_moodle*` |
-| infra | `apps/api/Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/`, `campuspilot/index_release.py`, `scripts/release_index.py`, `tests/test_index_release*` |
+| infra | `apps/api/Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/`, `campuspilot/index_release.py`, `scripts/release_index.py`, `scripts/index_changes.py`, `tests/test_index_release*`, `tests/test_index_changes.py` |
 | frontend | `apps/web/` |
 
 ### 10.2 Bring-your-own-key headers
@@ -278,7 +278,11 @@ GitHub Action `build-index.yml` (manual + weekly Monday 03:00 IST = Sunday 21:30
 then `scripts/release_index.py` writes `manifest.json` (per source: id, url, fetched_at, sha256 of each
 document) and `SHA256SUMS`, and creates release `index-YYYY-MM-DD` with assets `campuspilot.db`,
 `manifest.json`, `SHA256SUMS`. It commits nothing and refuses to publish an index with fewer than
-100 chunks. With `INDEX_SOURCE=release` the API (`campuspilot/index_release.py`, at startup, ≤ 30 s)
+100 chunks. Before ingesting it downloads `manifest.json` of the newest earlier `index-*` release (REST
+only); `scripts/index_changes.py` then compares the two manifests by (source id, URL) and prints which
+documents were changed (sha256 differs), added or removed. The report goes to the job log, the job
+summary and the release notes. It is informational and never blocks the release; with no previous
+manifest every document counts as added. With `INDEX_SOURCE=release` the API (`campuspilot/index_release.py`, at startup, ≤ 30 s)
 downloads the newest `index-*` release from `INDEX_REPO`, verifies the SHA-256, and uses it; on any
 failure it builds the fixture demo index (`ingestion/demo.py`) and reports `index:"fallback"`.
 Downloads follow redirects only to `github.com`, `api.github.com`, `objects.githubusercontent.com`,

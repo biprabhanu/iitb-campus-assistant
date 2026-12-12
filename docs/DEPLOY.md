@@ -43,7 +43,7 @@ The live values are filled in below: the API is `https://campuspilot-api-mve5.on
    gh workflow run build-index.yml
    ```
 
-2. Wait for the run to finish. It creates a release named `index-YYYY-MM-DD` (a numeric suffix is added if that tag exists) with assets `campuspilot.db`, `manifest.json` and `SHA256SUMS`. It commits nothing. It also runs weekly, Monday 03:00 IST.
+2. Wait for the run to finish. It creates a release named `index-YYYY-MM-DD` (a numeric suffix is added if that tag exists) with assets `campuspilot.db`, `manifest.json` and `SHA256SUMS`. It commits nothing. It also runs weekly, Monday 03:00 IST. The run summary and the release notes list the documents that changed, were added or were removed since the previous `index-*` release (`scripts/index_changes.py`).
 3. In Render, restart the service (**Manual Deploy** -> **Restart**, or the service menu). The API downloads the newest `index-*` release at startup, checks the SHA-256, and uses it.
 4. Check the result:
 
