@@ -19,6 +19,7 @@ from campuspilot.mail.events import IST, detect_event
 from campuspilot.mail.extract import refine_event
 from campuspilot.mail.imap_client import ScanResult, matches_query
 from campuspilot.mail.parsing import ParsedMail
+from campuspilot.mail.pdf_events import detect_pdf_events
 from campuspilot.mail.summary import summarise
 from campuspilot.schemas.connectors import (
     ConnectorLoginRequest,
@@ -66,7 +67,7 @@ async def _model(settings: Settings) -> LLMClient | None:
 
 
 async def _scan(
-    settings: Settings, *, days: int, query: str | None = None
+    settings: Settings, *, days: int, query: str | None = None, pdfs: bool = False
 ) -> tuple[ScanResult, bool]:
     """(mails newest first, is_demo)."""
     if settings.connectors_demo:
@@ -78,7 +79,7 @@ async def _scan(
     creds = credentials.require()
     try:
         result = await imap_client.scan_mail(
-            settings, creds.username, creds.password, days=days, query=query
+            settings, creds.username, creds.password, days=days, query=query, pdfs=pdfs
         )
     except ConnectorError as exc:
         _record(exc)
@@ -196,15 +197,37 @@ async def _refine_within_budget(
     return out, used
 
 
+def _pdf_events(mails: list[ParsedMail]) -> list[DetectedEvent]:
+    return [event for mail in mails if mail.pdfs for event in detect_pdf_events(mail)]
+
+
+def _merge_ids(events: list[DetectedEvent | None]) -> list[DetectedEvent | None]:
+    """One card per id (mail + start time): a PDF deadline on the same day as the mail's own
+    event would be the same calendar entry, so the mail's event wins."""
+    seen: set[str] = set()
+    out: list[DetectedEvent | None] = []
+    for event in events:
+        if event is not None and event.id in seen:
+            continue
+        if event is not None:
+            seen.add(event.id)
+        out.append(event)
+    return out
+
+
 async def get_upcoming_institute_events(args: UpcomingEventsInput) -> UpcomingEventsOutput:
     settings = get_settings()
-    result, is_demo = await _scan(settings, days=EVENT_SCAN_DAYS)
+    read_pdfs = settings.mail_pdf_deadlines
+    result, is_demo = await _scan(settings, days=EVENT_SCAN_DAYS, pdfs=read_pdfs)
     llm = None if is_demo else await _model(settings)  # the demo stays deterministic
     now = datetime.now(IST)
     until = now + timedelta(days=args.days)
 
     found = [(event, mail) for mail in result.mails if (event := detect_event(mail)) is not None]
     refined, model_used = await _refine_within_budget(llm, found, settings)
+    if read_pdfs:  # rules only, no model (pdf_events.py); in thread: PyMuPDF is CPU work
+        from_pdfs = await asyncio.to_thread(_pdf_events, result.mails)
+        refined = _merge_ids([*refined, *from_pdfs])
     events = [
         e for e in refined if e is not None and (e.start is None or _in_window(e, now, until))
     ]

@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     imap_timeout_s: float = 20.0
     mail_max_scan: int = 200  # most recent mails looked at per question
     webmail_url: str = "https://webmail.iitb.ac.in"  # base for "open this mail" links
+    # Read deadlines from PDF attachments (roadmap D2). Off by default: it fetches whole mails
+    # (up to mail_pdf_fetch_bytes each, for at most mail_pdf_max_mails mails per question).
+    mail_pdf_deadlines: bool = False
+    mail_pdf_max_mails: int = 5
+    mail_pdf_fetch_bytes: int = 6_000_000
     # ASC Internal (campus network or IITB VPN; plain LDAP form). CONTRACT §11.8
     asc_base_url: str = "https://asc.iitb.ac.in"
     asc_timeout_s: float = 15.0  # per request

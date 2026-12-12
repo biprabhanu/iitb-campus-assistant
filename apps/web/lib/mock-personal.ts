@@ -41,6 +41,11 @@ function istAt(days: number, hour: number, minute = 0): string {
   return `${istDateKey(days)}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00+05:30`;
 }
 
+/** "16 December": the way a notice writes a date, `days` from today in IST. */
+function dayMonth(days: number): string {
+  return new Date(`${istDateKey(days)}T12:00:00+05:30`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+}
+
 const WEEKDAYS: AscWeekday[] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const weekdayOf = (key: string): AscWeekday => WEEKDAYS[new Date(`${key}T12:00:00+05:30`).getUTCDay()];
 
@@ -373,6 +378,11 @@ export function dueMailCards(): Card[] {
         mail_sender: "Academic Office",
         mail_date: istAt(-3, 15, 30),
         confidence: 0.75,
+        detected_by: "rules",
+        date_text: dayMonth(4),
+        found_in: "pdf",
+        attachment_name: "Scholarship renewal notice.pdf",
+        evidence: `Scholarship documents must be submitted on or before ${dayMonth(4)}`,
       }),
     ),
   ];

@@ -170,11 +170,15 @@ class ReadOnlyMailbox:
         raw = data[0] if data and isinstance(data[0], bytes) else b""
         return sorted(int(x) for x in raw.split() if x.isdigit())[-limit:]
 
-    def fetch_peek(self, uids: list[int]) -> list[RawMail]:
-        """Headers plus the first part of the text. BODY.PEEK never sets \\Seen."""
+    def fetch_peek(self, uids: list[int], whole_cap: int | None = None) -> list[RawMail]:
+        """Headers plus the first part of the text. BODY.PEEK never sets \\Seen.
+        With `whole_cap`, the whole message instead (`BODY.PEEK[]`), up to that many bytes:
+        used only to read PDF attachments."""
         if not uids:
             return []
         spec = f"(BODY.PEEK[HEADER] BODY.PEEK[TEXT]<0.{TEXT_BYTES_CAP}>)"
+        if whole_cap is not None:
+            spec = f"(BODY.PEEK[]<0.{whole_cap}>)"
         typ, data = self._conn.uid("FETCH", ",".join(str(u) for u in uids), spec)
         if typ != "OK":
             raise ConnectorError("unreachable", _SERVER)
@@ -200,7 +204,8 @@ def parse_fetch_response(data: list) -> list[RawMail]:
                 records[-1]["uid"] = uid.group(1).decode()
             if b"BODY[HEADER]" in desc:
                 records[-1]["header"] = literal[:HEADER_BYTES_CAP]
-            elif b"BODY[TEXT]" in desc:
+            elif b"BODY[TEXT]" in desc or re.search(rb"BODY\[\](?:<\d+>)? ", desc):
+                # BODY[] is the whole message (headers too), used for PDF attachments
                 records[-1]["text"] = literal
         elif isinstance(item, bytes) and records:
             uid = re.search(rb"UID (\d+)", item)  # some servers put the UID after the literals
@@ -224,7 +229,13 @@ class ScanResult:
 
 
 def _scan(
-    settings: Settings, username: str, password: str, *, days: int, query: str | None
+    settings: Settings,
+    username: str,
+    password: str,
+    *,
+    days: int,
+    query: str | None,
+    pdfs: bool = False,
 ) -> ScanResult:
     box = ReadOnlyMailbox(settings)
     try:
@@ -234,6 +245,8 @@ def _scan(
         uids = box.search_uids(since)  # date only; the query is matched here (see search_uids)
         newest = uids[-settings.mail_max_scan :]
         mails = _fetch_parsed(box, settings, newest)
+        if pdfs:
+            mails = _refetch_with_pdfs(box, settings, mails)
         if query:
             mails = [m for m in mails if matches_query(m, query)]
         mails.sort(key=lambda m: m.message.date, reverse=True)
@@ -257,6 +270,26 @@ def _fetch_parsed(box: ReadOnlyMailbox, settings: Settings, uids: list[int]) -> 
                 )
             )
     return mails
+
+
+def _refetch_with_pdfs(
+    box: ReadOnlyMailbox, settings: Settings, mails: list[ParsedMail]
+) -> list[ParsedMail]:
+    """The first fetch keeps only the first TEXT_BYTES_CAP bytes, which cuts most PDFs short.
+    Fetch the newest few mails that have a PDF again, whole (capped), and parse them again."""
+    with_pdf = sorted(
+        (m for m in mails if m.pdfs and m.message.uid.isdigit()),
+        key=lambda m: m.message.date,
+        reverse=True,
+    )[: settings.mail_pdf_max_mails]
+    redone: dict[str, ParsedMail] = {}
+    for mail in with_pdf:
+        for raw in box.fetch_peek([int(mail.message.uid)], whole_cap=settings.mail_pdf_fetch_bytes):
+            link = webmail_link(settings.webmail_url, settings.imap_folder, raw.uid)
+            redone[raw.uid] = parse_message(
+                raw.header + raw.text, uid=raw.uid, folder=settings.imap_folder, open_url=link
+            )
+    return [redone.get(m.message.uid, m) for m in mails]
 
 
 def _latest(
@@ -287,10 +320,19 @@ async def latest_mail(
 
 
 async def scan_mail(
-    settings: Settings, username: str, password: str, *, days: int, query: str | None = None
+    settings: Settings,
+    username: str,
+    password: str,
+    *,
+    days: int,
+    query: str | None = None,
+    pdfs: bool = False,
 ) -> ScanResult:
+    """Mails since `days` ago. With `pdfs`, mails with a PDF attachment are fetched whole."""
     try:
-        return await asyncio.to_thread(_scan, settings, username, password, days=days, query=query)
+        return await asyncio.to_thread(
+            _scan, settings, username, password, days=days, query=query, pdfs=pdfs
+        )
     except Exception as exc:
         raise translate_error(exc) from None  # `from None`: the cause could mention the user
 

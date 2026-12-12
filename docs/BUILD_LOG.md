@@ -101,3 +101,7 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- D2 (12 Dec 2026): deadlines from PDF attachments are found by rules only, never by a model: the local model already uses the events tool's whole time budget on mail bodies (~20 s per mail), and rules make the "evidence occurs verbatim" check true by construction; a final check still enforces it.
+- D2: a PDF event needs a deadline phrase and an absolute date in the same sentence (or a deadline line plus the next line, for table rows); relative dates ("next Friday", "tomorrow") are ignored because the PDF's own date is unknown.
+- D2: mails with a PDF are fetched again whole with BODY.PEEK[]<0.6000000> (still read-only), at most 5 per question; the extra traffic is why MAIL_PDF_DEADLINES is off by default until a live check on a real inbox.
+- D2: a PDF event keeps id = event_key(message_id, start) so the Google Calendar Add check is unchanged; a PDF deadline at the same start as the mail's own event collapses into the mail's card.
