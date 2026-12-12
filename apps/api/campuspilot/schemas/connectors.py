@@ -133,6 +133,11 @@ class DetectedEvent(BaseModel):
     mail_sender: str = ""
     mail_date: datetime | None = None
     open_url: str | None = None
+    # Where the date was found: the mail text, or a PDF attached to it (roadmap D2). For a PDF,
+    # `evidence` is the sentence, word for word from the PDF text, that holds `date_text`.
+    found_in: Literal["mail", "pdf"] = "mail"
+    attachment_name: str | None = Field(default=None, max_length=200)
+    evidence: str = Field(default="", max_length=300)
 
 
 class SearchMyMailInput(_StrictInput):

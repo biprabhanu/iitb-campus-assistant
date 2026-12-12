@@ -69,6 +69,7 @@ class FakeImap:
         self.seen: dict[int, set[str]] = {}  # mails already read before the test (server state)
         self.commands: list[tuple] = []
         self.fetched: list[int] = []
+        self.whole_fetched: list[int] = []
         self.searches: list[tuple] = []
         self.refuse_text = False
         self.login_error: Exception | None = None
@@ -122,12 +123,21 @@ class FakeImap:
         assert "PEEK" in spec and not re.search(r"BODY\[", spec), f"non-peek fetch: {spec}"
         assert "RFC822" not in spec and "FLAGS" not in spec
         data: list = []
+        text_cap = re.search(r"\[TEXT\]<0\.(\d+)>", spec)  # honour partial fetches like a server
+        whole_cap = re.search(r"PEEK\[\]<0\.(\d+)>", spec)
         for seq, uid in enumerate(int(u) for u in uid_set.split(",")):
             raw = self.mails.get(uid)
             if raw is None:
                 continue
             self.fetched.append(uid)
+            if "PEEK[]" in spec:  # the whole message (used only to read PDF attachments)
+                self.whole_fetched.append(uid)
+                whole = raw[: int(whole_cap[1])] if whole_cap else raw
+                data.append((f"{seq + 1} (UID {uid} BODY[]<0> {{{len(whole)}}}".encode(), whole))
+                data.append(b")")
+                continue
             head, _, text = raw.partition(b"\r\n\r\n")
+            text = text[: int(text_cap[1])] if text_cap else text
             head += b"\r\n\r\n"
             data.append((f"{seq + 1} (UID {uid} BODY[HEADER] {{{len(head)}}}".encode(), head))
             data.append((f" BODY[TEXT]<0> {{{len(text)}}}".encode(), text))

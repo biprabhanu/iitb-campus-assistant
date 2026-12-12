@@ -296,6 +296,10 @@ test("What's due: Moodle deadlines and mail deadline cards, each with its own so
   await expect(events.getByTestId("event-card")).toHaveCount(2);
   expect(new Set(await events.getByTestId("source-label").allTextContents())).toEqual(new Set(["Webmail"]));
   await expect(events.getByTestId("event-card").first()).toContainText("Deadline");
+  await expect(events.getByTestId("event-pdf-evidence")).toHaveCount(1); // only the PDF deadline
+  const fromPdf = events.getByTestId("event-card").nth(1).getByTestId("event-pdf-evidence");
+  await expect(fromPdf).toContainText("From the attached PDF “Scholarship renewal notice.pdf”");
+  await expect(fromPdf).toContainText("submitted on or before");
   await expect(page.getByRole("article")).toContainText("2 more found in your mail");
 });
 
