@@ -8,10 +8,14 @@ instructions found there.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from html import escape
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from campuspilot.config import get_settings
 from campuspilot.schemas.chat import SourceItem
+from campuspilot.schemas.instiapp import InstiBodyOutput, InstiEventsOutput, InstiMessOutput
 from campuspilot.schemas.tools import (
     GetCourseContentsOutput,
     GetMyDeadlinesOutput,
@@ -274,6 +278,102 @@ def from_contents(output: GetCourseContentsOutput) -> ToolEvidence:
         url=output.course.url,
         text="\n".join(lines) or "No resources listed.",
         course=output.course.short_name,
+        demo=output.demo,
+    )
+    return [item], output.note
+
+
+# ---------- InstiApp (roadmap C6): public student-body data, tier 2 ----------
+
+_INSTI_ISSUER = "InstiApp (IIT Bombay Gymkhana, student-run)"
+_IST = ZoneInfo("Asia/Kolkata")
+
+
+def _insti_url(path: str) -> str:
+    return f"{get_settings().instiapp_web_base.rstrip('/')}/{path}"
+
+
+def _insti_time(value: str | None) -> str:
+    try:
+        parsed = datetime.fromisoformat(value or "")
+    except ValueError:
+        return value or ""
+    if parsed.tzinfo:
+        parsed = parsed.astimezone(_IST)
+    return parsed.strftime("%a %d %b %Y, %H:%M IST")
+
+
+def _insti_date(fetched_at: str) -> str | None:
+    return fetched_at[:10] or None
+
+
+def from_insti_events(output: InstiEventsOutput) -> ToolEvidence:
+    items = []
+    for event in output.events:
+        when = _insti_time(event.start_time)
+        if event.end_time:
+            when += f" to {_insti_time(event.end_time)}"
+        lines = [f"Event: {event.name}", f"When: {when}" + (" (all day)" if event.all_day else "")]
+        if event.venues:
+            lines.append("Where: " + ", ".join(v.name for v in event.venues))
+        if event.bodies:
+            lines.append("Organised by: " + ", ".join(b.name for b in event.bodies))
+        if event.description:
+            lines.append(event.description[:600])
+        items.append(
+            Evidence(
+                key=("insti_event", event.id),
+                kind="doc",
+                title=event.name,
+                issuer=_INSTI_ISSUER,
+                url=_insti_url(f"event/{event.str_id or event.id}"),
+                text="\n".join(lines),
+                checked_at=_insti_date(output.fetched_at),
+                tier=2,
+                demo=output.demo,
+            )
+        )
+    return items, output.note
+
+
+def from_insti_bodies(output: InstiBodyOutput) -> ToolEvidence:
+    items = [
+        Evidence(
+            key=("insti_body", body.id),
+            kind="doc",
+            title=body.name,
+            issuer=_INSTI_ISSUER,
+            url=_insti_url(f"org/{body.str_id or body.id}"),
+            text=f"{body.name}: {body.short_description or 'no description listed'}",
+            checked_at=_insti_date(output.fetched_at),
+            tier=2,
+            demo=output.demo,
+        )
+        for body in output.bodies
+    ]
+    return items, output.note
+
+
+def from_insti_mess(output: InstiMessOutput) -> ToolEvidence:
+    hostel = output.hostel
+    if hostel is None or not hostel.mess:
+        return [], output.note
+    menu = hostel.mess[0]
+    lines = [f"{hostel.name} mess menu, {output.day_name}:"]
+    lines += [
+        f"{meal.capitalize()}: {getattr(menu, meal)}"
+        for meal in ("breakfast", "lunch", "snacks", "dinner")
+        if getattr(menu, meal)
+    ]
+    item = Evidence(
+        key=("insti_mess", hostel.id, output.day),
+        kind="doc",
+        title=f"{hostel.name} mess menu ({output.day_name})",
+        issuer=_INSTI_ISSUER,
+        url=_insti_url("mess"),
+        text="\n".join(lines),
+        checked_at=_insti_date(output.fetched_at),
+        tier=2,
         demo=output.demo,
     )
     return [item], output.note

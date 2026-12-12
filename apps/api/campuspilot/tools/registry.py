@@ -30,6 +30,7 @@ from campuspilot.schemas.connectors import (
     SearchMyMailInput,
     UpcomingEventsInput,
 )
+from campuspilot.schemas.instiapp import InstiBodyInput, InstiEventsInput, InstiMessInput
 from campuspilot.schemas.tools import (
     GetCourseContentsInput,
     GetMyDeadlinesInput,
@@ -72,6 +73,8 @@ class ToolSpec:
     local_only: bool = False
     # Overrides Settings.tool_timeout_s (ASC reads several slow pages, ~1 s apart).
     timeout_s: float | None = None
+    # Offered only when this optional public-data source is switched on ("instiapp").
+    requires: str | None = None
 
 
 # ---------- lazy callers ----------
@@ -137,6 +140,17 @@ async def _upcoming_events(args: UpcomingEventsInput) -> Any:
 def _asc(name: str) -> Callable[[Any], Awaitable[Any]]:
     async def run(args: Any) -> Any:
         return await _call_connector("asc", name, args)
+
+    return run
+
+
+def _instiapp(name: str) -> Callable[[Any], Awaitable[Any]]:
+    async def run(args: Any) -> Any:
+        module = importlib.import_module("campuspilot.instiapp")
+        try:
+            return await getattr(module, name)(args)
+        except module.InstiAppError as exc:
+            raise ToolFailure(exc.message) from exc
 
     return run
 
@@ -319,6 +333,41 @@ _SPECS = [
         to_cards=cd.from_asc_detail,
         timeout_s=40.0,
     ),
+    # InstiApp public data (roadmap C6): tier 2 student-body guidance, citable like documents.
+    # Offered only when INSTIAPP_ENABLED=true (off until the live check, see config.py).
+    ToolSpec(
+        "instiapp_events",
+        "Upcoming campus events from InstiApp (student-run Gymkhana app): talks, workshops, "
+        "club and fest events. query: optional topic or club; days: how far ahead (default 7).",
+        InstiEventsInput,
+        "Checking InstiApp events",
+        "doc",
+        _instiapp("instiapp_events"),
+        ev.from_insti_events,
+        requires="instiapp",
+    ),
+    ToolSpec(
+        "instiapp_find_body",
+        "Find a student body (club, council, cell, hostel council) on InstiApp by name and get "
+        "its short description and page.",
+        InstiBodyInput,
+        "Finding the club on InstiApp",
+        "doc",
+        _instiapp("instiapp_find_body"),
+        ev.from_insti_bodies,
+        requires="instiapp",
+    ),
+    ToolSpec(
+        "instiapp_mess_menu",
+        "A hostel's mess menu from InstiApp. hostel: like H3, Hostel 12 or a hostel name; day: "
+        "today, tomorrow or Mon..Sun.",
+        InstiMessInput,
+        "Reading the mess menu on InstiApp",
+        "doc",
+        _instiapp("instiapp_mess_menu"),
+        ev.from_insti_mess,
+        requires="instiapp",
+    ),
     ToolSpec(
         "ask_clarification",
         "Ask the student ONE short question when the answer depends on cohort, programme, "
@@ -340,7 +389,7 @@ def offered_tools(settings: Settings | None = None, *, local_model: bool = True)
     it (CONTRACT §10.4). Mail and ASC tools are offered only when their connector is on, which
     is never in hosted mode (Settings.webmail_on / asc_on). Google Calendar has no tool at all.
     `local_only` tools (the student's own ASC data) are hidden unless the chat model is local
-    (CONTRACT §11.8).
+    (CONTRACT §11.8). InstiApp tools (public data) are offered only when INSTIAPP_ENABLED=true.
     """
     settings = settings or get_settings()
     hidden = set()
@@ -348,10 +397,13 @@ def offered_tools(settings: Settings | None = None, *, local_model: bool = True)
         hidden.add("mail")
     if not settings.asc_on:
         hidden.add("asc")
+    sources_on = {"instiapp": settings.instiapp_on}
     return [
         spec
         for spec in TOOLS.values()
-        if spec.kind not in hidden and (local_model or not spec.local_only)
+        if spec.kind not in hidden
+        and (local_model or not spec.local_only)
+        and (spec.requires is None or sources_on.get(spec.requires, False))
     ]
 
 

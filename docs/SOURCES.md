@@ -46,6 +46,20 @@ PDFs failed text extraction (scanned or empty) and are stored as `failed`, never
   totals above). They are stored as `failed` and never indexed, so their content can't be cited
   either.
 
+## InstiApp (live API, not indexed; roadmap C6)
+
+InstiApp is the student-run app of the IIT Bombay Gymkhana. Three tools read its public, no-login
+endpoints at question time: `events`, `bodies` and `mess` (CONTRACT §12). Nothing is crawled or
+indexed. Answers cite the InstiApp page as tier 2 student-body guidance, below the offices.
+
+- Off by default (`INSTIAPP_ENABLED=false`).
+- **Not checked live yet.** The API base (`https://api.insti.app/api`), the JSON shapes and the
+  page links (`insti.app/event/<id>`, `insti.app/org/<id>`, `insti.app/mess`) come from the
+  fixtures in `data/fixtures/instiapp/`. A team member must check them once against the live API
+  and confirm that InstiApp's terms allow this use before the flag is turned on.
+- GET only, at most one request every 2 seconds, cached in memory for 15 minutes, with the same
+  User-Agent as the ingester. A 401 or 403 answer is reported as "needs a login" and not retried.
+
 ## How we fetch responsibly
 
 - **Identify ourselves.** Every request sends the User-Agent `CampusPilot-student-prototype (IE624 course project)`.
