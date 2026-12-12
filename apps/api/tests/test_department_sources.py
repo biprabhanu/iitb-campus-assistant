@@ -110,7 +110,9 @@ def test_unapproved_department_rows_are_never_offered(tmp_path) -> None:
 
 def test_blocked_department_rows_are_never_offered(tmp_path) -> None:
     registry = _registry_with_c4_handling(tmp_path, "blocked")
-    assert _top("Mechanical", registry) is None
+    for topic in ("Mechanical", "ME", "CSE", "IDC"):
+        links = get_official_link(GetOfficialLinkInput(topic=topic), registry).links
+        assert not any(link.source_id.startswith(C4_PREFIXES) for link in links), topic
 
 
 # ---------- lookup by name and by short name (real registry) ----------
