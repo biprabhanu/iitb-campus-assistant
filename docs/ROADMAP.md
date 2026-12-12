@@ -32,6 +32,13 @@ force-push, never touch dashboards or Passpoli).
    send any request to ASC, webmail or Moodle (offline fixtures only). Public IITB pages may be
    fetched politely through the existing ingestion code (robots.txt, 1 request per 2 s per host).
 7. If an item is blocked, say so in the PR or in a comment on the tracking issue and move on.
+8. New sources (C1, C4, C5) are proposed, not ingested. A run adds the rows to
+   `data/sources/registry.csv` with handling `needs_review`. It checks each host's robots.txt
+   and sends one HEAD request per URL through the existing `Fetcher`, then lists the rows in the
+   PR: id, URL, issuer, tier, robots result and HTTP status. Saanvi approves rows in that PR.
+   A row is switched to `ingest` only after she approves it.
+9. InstiApp and ResoBin (C6, C7): scheduled runs use offline fixtures only and never call their
+   servers. A team member does the one live check.
 
 ## Rules for the evaluation (so the numbers mean something)
 
@@ -67,6 +74,10 @@ Status: `todo`, `in_progress`, `in_review`, `done`, `blocked`. **H** = needs a h
 | C1 | Source expansion batch 1: UG and PG rule books, fee and scholarship pages, academic calendar PDFs, IEOR department pages, library, hospital; proposed as registry rows with tier and handling | Registry PR with a table of each new source, its issuer and why it is official; ingest dry-run output | H: Saanvi approves each row (tier and permission to index) | todo |
 | C2 | OCR for scanned PDFs (Tesseract via OCRmyPDF) so the hostel rules become citable; OCR text is marked "from a scan, verify against the PDF" in source cards | Hostel-rules questions answered with citations in the dev split | none | todo |
 | C3 | Change report on re-ingest: which documents changed hash since the last index release | Printed by the weekly GitHub Action | none | todo |
+| C4 | Department websites: one registry row for each academic department, centre and school, taken from the official IIT Bombay list of departments. Issuer is the department, tier 1, pages on the department's own iitb.ac.in host only. Rows already proposed in C1 (IEOR) are skipped | Registry PR with the proposal table (rule 8). A test shows `get_official_link` finds a department by its name and by its short name (for example "Mechanical" and "ME") | H: Saanvi approves rows in the PR before any is set to `ingest` | todo |
+| C5 | Club and student-body pages on IIT Bombay domains only: Gymkhana councils, clubs and cells, hostel councils, and the iitb.ac.in pages of festivals. Tier 2 (student-body guidance), below the offices. No external domains (decided 12 Dec 2026) | Registry PR with the proposal table (rule 8). Each row's issuer names the body | H: Saanvi approves rows in the PR before any is set to `ingest` | todo |
+| C6 | InstiApp public data, read-only and without login: events, bodies (clubs) and, if public, mess menus. A small client with a cache and a polite rate limit, new tools, and cards that cite insti.app as tier 2 | Tools, fixtures and tests. No live request in CI | Live check: H (a team member runs it once and confirms InstiApp's terms allow this use) | todo |
+| C7 | ResoBin public data, read-only and without login: course reviews and resources, only if they are available without logging in. If every endpoint needs a login, report the item as blocked and stop | Tools, fixtures and tests. No live request in CI | Live check: H (as for C6) | todo |
 
 ### D. Features promised in the pre-project report (days 3–5)
 
@@ -75,6 +86,7 @@ Status: `todo`, `in_progress`, `in_review`, `done`, `blocked`. **H** = needs a h
 | D1 | Elective feasibility checker, deterministic: slot clashes from official slot timings, prerequisites from ASC course details, semester credit limit; the model only explains the result | Tool + fixtures + tests for clash, missing prerequisite and credit overflow | H: confirm the official slot-time table and the credit limit rule | todo |
 | D2 | Deadlines from PDF attachments in mail (local only): extract PDF text, keep only events whose evidence sentence occurs verbatim, add on click as today | Fixture mails with PDF attachments; tests | none | todo |
 | D3 | Moodle course-file download (local only, read-only, rate-limited, into a folder the student picks) | Fixture-based tests; no live Moodle request in CI | H: a Moodle REST token for one live check (the iCal link cannot download files) | todo |
+| D4 | InstiApp and ResoBin account linking (after C6 and C7): sign in with IITB SSO, local only. Personal data (followed events, saved courses) goes only to the local Gemma model, as for mail and ASC | SSO flow, tools, fixtures and tests. No live request in CI | H: a team member registers the OAuth client; institute permission before real students use it (see Human-only items) | blocked |
 
 ### E. Pilot readiness (day 5, then ongoing)
 
