@@ -83,6 +83,15 @@ class Settings(BaseSettings):
     hosted_max_evidence_chunks: int = 5
     hosted_max_output_tokens: int = 400
 
+    # --- Retrieval (docs/ROADMAP.md B2) ---
+    # bm25   = SQLite FTS5 only (the default, and what the hosted image runs).
+    # hybrid = BM25 fused with dense vectors by reciprocal rank fusion. Needs the `embed` extra,
+    #          EMBED_MODEL_DIR (tokenizer.json + model.onnx) and vectors in the index
+    #          (scripts/embed_index.py). Anything missing means BM25 only, logged once.
+    retrieval_mode: Literal["bm25", "hybrid"] = "bm25"
+    embed_model_dir: Path | None = None
+    embed_model_id: str = "bge-small-en-v1.5"
+
     # --- Index download (hosted). The DB is a GitHub Release asset, never in Git. ---
     # local    = use campuspilot_db_path as it is (the original behaviour).
     # release  = at startup, download the newest `index-*` release asset, verify SHA256SUMS,
@@ -168,6 +177,14 @@ class Settings(BaseSettings):
     @classmethod
     def _resolve_against_repo_root(cls, value: Path) -> Path:
         # Relative paths in .env mean "relative to the repo root", whatever the cwd is.
+        return value if value.is_absolute() else REPO_ROOT / value
+
+    @field_validator("embed_model_dir", mode="after")
+    @classmethod
+    def _resolve_model_dir(cls, value: Path | None) -> Path | None:
+        if value is None:
+            return None
+        value = value.expanduser()
         return value if value.is_absolute() else REPO_ROOT / value
 
     @field_validator("gcal_client_file", "asc_public_cache_dir", mode="after")

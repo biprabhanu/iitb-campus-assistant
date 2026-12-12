@@ -77,8 +77,9 @@ def add_chunks(
 
 
 def clear_index(conn: sqlite3.Connection) -> None:
-    """Empty chunks and the FTS table (used by reindex)."""
+    """Empty chunks, the FTS table and any chunk vectors (used by reindex)."""
     conn.execute("DROP TABLE IF EXISTS chunks_fts")
+    conn.execute("DROP TABLE IF EXISTS chunk_embeddings")  # keyed by chunk id, now stale
     conn.execute("DELETE FROM chunks")
     conn.execute(
         "CREATE VIRTUAL TABLE chunks_fts USING fts5(text, heading_path, title, "
