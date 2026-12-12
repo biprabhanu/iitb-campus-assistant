@@ -18,7 +18,7 @@ Counts are indexed documents and chunks from the audit. A "document" is a page o
 | SRC-PG-PHD-ENTRANTS | Information for PG/Ph.D. New Entrants 2026-27 | Academic Office | 1 | ingest | Title and cohort confirmed. Audience `pg_phd_entrants` | 6 / 23 |
 | SRC-DOSA-RULES | Code of Conduct (DoSA web page) | Dean of Student Affairs | 1 | ingest | Official DoSA page | 3 / 19 |
 | SRC-DOSA-CODE-PDF | Code of Conduct (PDF) | Dean of Student Affairs | 1 | ingest | Official text PDF | 1 / 8 |
-| SRC-HOSTEL-RULES | Hostel Rules and Regulations (PDF) | DoSA / Hostel authority | 1 | link_only | Changed from ingest. The PDF is scanned with no text layer and there is no OCR in v1, so it cannot be cited. Kept as an official link | 0 / 0 |
+| SRC-HOSTEL-RULES | Hostel Rules and Regulations (PDF) | DoSA / Hostel authority | 1 | ingest | Back to ingest with OCR (roadmap C2). The PDF is scanned with no text layer; its 3 pages are read by Tesseract and every card says "From a scan, verify against the PDF". Was link_only in v1 | 0 / 0 (until the next index build) |
 | SRC-STUDENT-AFFAIRS | Student Affairs Office | Student Affairs Office | 1 | ingest | Official office page. One linked PDF returned 404 | 2 / 11 |
 | SRC-CONTACT | Contact Us | IIT Bombay | 1 | ingest | Institute contact page (text only) | 2 / 23 |
 | SRC-GYMKHANA | Students' Gymkhana | Students' Gymkhana | 2 | ingest | Student body. Never outranks tier 1. No robots.txt (404), nothing disallowed | 1 / 8 |
@@ -34,17 +34,21 @@ PDFs failed text extraction (scanned or empty) and are stored as `failed`, never
 
 ## Known limitations
 
-- **Hostel rules PDF: scanned, no text layer.** `SRC-HOSTEL-RULES`
-  (`hostelrulesregulations.pdf` on dosa.iitb.ac.in) is page images only. Text extraction returns
-  nothing and v1 has no OCR, so the row was changed from `ingest` to `link_only`.
-  - **What the user sees:** CampusPilot can't quote or cite the official hostel rules. Hostel
-    questions are answered from the tier-2 Hostel Affairs Council FAQ (`SRC-HOSTEL-FAQ`) where it
-    covers them. Otherwise the answer abstains and links the rules PDF through `get_official_link`.
-  - **Fix:** OCR for scanned PDFs (for example Tesseract), or a text version of the rules from
-    DoSA. Then switch the row back to `ingest`.
-- **Other scanned or empty PDFs.** Six linked PDFs on ingested pages also have no text (see the
-  totals above). They are stored as `failed` and never indexed, so their content can't be cited
-  either.
+- **Scanned PDFs are read by OCR (roadmap C2).** `SRC-HOSTEL-RULES`
+  (`hostelrulesregulations.pdf` on dosa.iitb.ac.in) is page images only, so v1 kept it as
+  `link_only`. Ingestion now renders a page that has images but no text layer at 300 dpi and reads
+  it with the Tesseract CLI (`apps/api/campuspilot/ingestion/ocr.py`), when `tesseract` is on PATH
+  and `CAMPUSPILOT_OCR` is not `false`. The document's parser is then `pymupdf+ocr`.
+  - **What the user sees:** hostel-rules answers can cite the official PDF by page. OCR can misread
+    words, so the source card, the citation preview and the evidence block given to the model all
+    say "From a scan, verify against the PDF".
+  - **Without Tesseract** (it is optional), scanned pages give no text and the PDF is stored as
+    `failed`, as in v1. The index build workflow installs `tesseract-ocr`. Locally:
+    `brew install tesseract` (macOS), `sudo apt-get install tesseract-ocr` (Debian/Ubuntu) or the
+    UB Mannheim installer (Windows).
+- **Other scanned or empty PDFs.** Six linked PDFs on ingested pages had no text in the
+  2026-11-26 audit (see the totals above). Those that are scans are read by OCR at the next index
+  build; truly empty ones stay `failed` and are never indexed.
 
 ## How we fetch responsibly
 

@@ -57,8 +57,10 @@ event: error    data: {"code":"MODEL_OFFLINE|TIMEOUT|BAD_REQUEST|RATE_LIMITED|IN
 ```
 
 `SourceItem` = `{id, title, issuer, url, locator, checked_at, kind: "doc"|"moodle", snippet,
-course, due_at, activity_url, demo}`. A `moodle` item with `due_at` is drawn as a deadline card.
-`demo: true` means fixture data; the UI must label it "Demo data".
+from_scan, course, due_at, activity_url, demo}`. A `moodle` item with `due_at` is drawn as a deadline card.
+`demo: true` means fixture data; the UI must label it "Demo data". `from_scan: true` (default
+`false`) means a `doc` whose text was read by OCR from a scanned PDF (document parser
+`pymupdf+ocr`); the UI must show "From a scan, verify against the PDF" on its card and preview.
 
 Tool labels (exact strings for the UI): `search_campus_docs` → "Searching campus documents",
 `get_official_link` → "Finding the official page", `list_my_courses` → "Reading your Moodle courses",

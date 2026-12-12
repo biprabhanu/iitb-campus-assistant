@@ -43,6 +43,7 @@ class DocChunkHit(BaseModel):
     category: str | None = None
     checked_at: str | None = None  # document fetched_at (ISO)
     published_at: str | None = None  # date found in document text, else None
+    from_scan: bool = False  # text read by OCR from a scanned PDF: verify against the PDF
     score: float  # higher is better (negated BM25 plus tier boost)
 
 

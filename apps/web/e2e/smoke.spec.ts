@@ -34,6 +34,20 @@ test("steps fold into one quiet line once the answer is done", async ({ page }) 
   await expect(steps).toHaveAttribute("aria-expanded", "true");
 });
 
+test("a source read from a scanned PDF says to verify it against the PDF", async ({ page }) => {
+  await page.goto("/");
+  const field = page.getByPlaceholder("Ask about campus life, rules or deadlines");
+  await field.fill("How do I change my room?");
+  await field.press("Enter");
+  await page.getByRole("button", { name: "UG (B.Tech / Dual Degree)" }).click({ timeout: 15_000 });
+  const sources = page.getByRole("region", { name: "Sources" });
+  await expect(sources.getByTestId("scan-note")).toHaveText("From a scan, verify against the PDF", { timeout: 15_000 });
+  const chip = page.getByRole("article", { name: "Assistant answer" }).getByRole("link", { name: /^Source 1:/ });
+  await expect(chip).toBeVisible({ timeout: 15_000 });
+  await chip.focus();
+  await expect(page.getByRole("tooltip").getByText("From a scan, verify against the PDF")).toBeVisible();
+});
+
 test("offline status shows a notice with a retry button", async ({ page }) => {
   await page.goto("/?mockOffline=1");
   await expect(page.getByText("answers will fail until the tunnel is back")).toBeVisible();

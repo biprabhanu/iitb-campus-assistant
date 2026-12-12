@@ -101,3 +101,8 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- C2 (12 Dec 2026): OCR scanned PDF pages with the Tesseract CLI (render at 300 dpi with PyMuPDF, stdin to stdout) instead of OCRmyPDF: no new Python dependency, no Ghostscript, no temp files.
+- C2: OCR runs only for pages with images and no text layer, only during ingest/reindex, and only when `tesseract` is on PATH and `CAMPUSPILOT_OCR` is true; otherwise behaviour is as in v1.
+- C2: the scan marker is document-level (`documents.parser = pymupdf+ocr`), read at query time, so the index schema and the released index format do not change.
+- C2: `from_scan` added to DocChunkHit and SourceItem (CONTRACT §5); evidence blocks get `note="From a scan, verify against the PDF"`; source card and citation preview show the same text.
+- C2: SRC-HOSTEL-RULES back to `ingest` (as in MASTER_BUILD_PROMPT.md); needs_human_review by Saanvi. CI and the index build install `tesseract-ocr`.

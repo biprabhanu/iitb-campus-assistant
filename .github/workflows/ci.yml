@@ -16,6 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Install Tesseract (OCR tests for scanned PDFs)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
       - run: uv sync --frozen --extra dev --extra pdf
       - run: uv run --frozen pytest -q
       - run: uv run --frozen ruff check . ../../scripts

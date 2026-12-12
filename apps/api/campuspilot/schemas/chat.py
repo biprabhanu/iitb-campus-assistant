@@ -94,6 +94,7 @@ class SourceItem(BaseModel):
     checked_at: str | None = None  # ISO 8601 date the source was last fetched
     kind: SourceKind
     snippet: str | None = None  # short preview (<= 240 chars) for the hover card
+    from_scan: bool = False  # doc text read by OCR from a scanned PDF; the UI says to verify
     # Moodle-only fields (kind == "moodle"):
     course: str | None = None
     due_at: str | None = None  # ISO 8601 with timezone; present => deadline card

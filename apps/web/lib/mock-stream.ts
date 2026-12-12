@@ -206,7 +206,8 @@ function scriptFor(message: string, hosted: boolean): Script {
   if (/^(ug|pg|phd)\b/.test(m)) {
     return {
       tools: ["search_campus_docs"],
-      sources: [doc("S1", "Hostel rules and regulations", "DoSA / Hostel authority", "https://dosa.iitb.ac.in/sites/default/files/hostelrulesregulations.pdf", "The hostel rules document.", 8, "PDF")],
+      // The real hostel rules PDF is a scan, so its text comes from OCR (from_scan).
+      sources: [{ ...doc("S1", "Hostel rules and regulations", "DoSA / Hostel authority", "https://dosa.iitb.ac.in/sites/default/files/hostelrulesregulations.pdf", "The hostel rules document.", 8, "PDF"), from_scan: true }],
       text: "This is sample content from the built-in demo. In the live app I would find the room-change rule for your programme and cite it [S1]. For now, check the hostel rules and your hostel office.",
       done: { citations: ["S1"], freshness: "current" },
     };

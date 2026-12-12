@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from html import escape
 from typing import Any
 
+from campuspilot.ingestion.ocr import SCAN_NOTE
 from campuspilot.schemas.chat import SourceItem
 from campuspilot.schemas.tools import (
     GetCourseContentsOutput,
@@ -40,6 +41,7 @@ class Evidence:
     due_at: str | None = None
     activity_url: str | None = None
     demo: bool = False
+    from_scan: bool = False  # OCR text from a scanned PDF (ingestion/ocr.py)
     id: str = ""
     chunk_ids: list[int] = field(default_factory=list)  # every chunk merged into this item
 
@@ -55,6 +57,7 @@ class Evidence:
             "course": self.course,
             "due": self.due_at,
             "demo": "true" if self.demo else None,
+            "note": SCAN_NOTE if self.from_scan else None,
             "url": self.url,
         }
         attr_text = " ".join(f'{k}="{escape(str(v), quote=True)}"' for k, v in attrs.items() if v)
@@ -73,6 +76,7 @@ class Evidence:
             checked_at=self.checked_at,
             kind=self.kind,  # type: ignore[arg-type]
             snippet=snippet[:240] or None,
+            from_scan=self.from_scan,
             course=self.course,
             due_at=self.due_at,
             activity_url=self.activity_url,
@@ -138,6 +142,7 @@ class EvidenceStore:
     def _merge(existing: Evidence, item: Evidence) -> None:
         existing.text = f"{existing.text}\n...\n{item.text}"
         existing.chunk_ids.extend(i for i in item.chunk_ids if i not in existing.chunk_ids)
+        existing.from_scan = existing.from_scan or item.from_scan
         if item.locator and item.locator != existing.locator:
             existing.locator = ", ".join(x for x in (existing.locator, item.locator) if x)
         # A real document chunk is a better title/metadata source than a registry link.
@@ -201,6 +206,7 @@ def from_search(output: SearchCampusDocsOutput) -> ToolEvidence:
             published=hit.published_at,
             tier=hit.authority_tier,
             audience=hit.audience,
+            from_scan=hit.from_scan,
         )
         for hit in output.hits
     ]

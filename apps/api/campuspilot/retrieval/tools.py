@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlparse
 
 from campuspilot.ingestion.db import connect, resolve_db_path
+from campuspilot.ingestion.ocr import is_scan_parser
 from campuspilot.ingestion.registry import SourceRow, load_registry
 from campuspilot.schemas.chat import SourcePublic
 from campuspilot.schemas.tools import (
@@ -65,7 +66,7 @@ def search_campus_docs(
         return SearchCampusDocsOutput()
     sql = f"""
         SELECT c.id AS chunk_id, c.document_id, c.heading_path, c.page, c.text, c.audience,
-               d.url, d.title, d.fetched_at, d.published_at,
+               d.url, d.title, d.fetched_at, d.published_at, d.parser,
                s.id AS source_id, s.title AS source_title, s.issuer, s.authority_tier, s.category,
                bm25(chunks_fts, 1.0, 0.5, 0.5) AS rank
         FROM chunks_fts
@@ -139,6 +140,7 @@ def _to_hit(row: sqlite3.Row) -> DocChunkHit:
         category=row["category"],
         checked_at=row["fetched_at"],
         published_at=row["published_at"],
+        from_scan=is_scan_parser(row["parser"]),
         score=_score(row),
     )
 
