@@ -73,7 +73,13 @@ On GitHub: **Actions** -> **Build index** -> **Run workflow**. The workflow runs
 - `manifest.json`: per source and document, its URL, fetch time and SHA-256, plus totals.
 - `SHA256SUMS`: checksums of `campuspilot.db` and `manifest.json`.
 
-It refuses to publish fewer than 100 chunks and uploads the three files to a release named `index-YYYY-MM-DD`. Nothing is committed to Git.
+It refuses to publish fewer than 100 chunks and uploads the three files to a release named `index-YYYY-MM-DD`. Nothing is committed to Git. The release notes and the run summary carry a change report: the documents whose SHA-256 changed, and those added or removed, since the previous `index-*` release.
+
+Compare two releases yourself:
+
+```bash
+python scripts/index_changes.py --old old/manifest.json --new new/manifest.json   # --format markdown|json
+```
 
 Verify a release (needs the GitHub CLI):
 
