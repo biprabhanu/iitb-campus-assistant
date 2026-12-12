@@ -101,3 +101,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- B3 (12 Dec 2026): per-answer debug trace as one `trace` SSE event before `done`, only when the request sets `debug: true` and DEPLOY_MODE=local; hosted accepts the field and never sends one.
+- B3: the trace lists routing (model / forced / no tools / pre-check), each tool call (trimmed arguments, duration, `auto` for server-made calls, result count) and every retrieved document chunk with rank, score, tier, the S-id it became and whether it was cited; Moodle, Webmail and ASC results are counted, never copied.
+- B3: the UI switch lives in local Settings → Developer ("Show debug trace", localStorage `campuspilot.debugTrace.v1`); the trace is kept in memory only and stripped before chats are saved.

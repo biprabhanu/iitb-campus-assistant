@@ -28,15 +28,24 @@ export function loadConversations(): Conversation[] {
  * Cards from the v2 connectors hold mail snippets and grades. They stay in memory only: they are not
  * written to localStorage, so nothing from the student's mail or ASC sits in the browser after a
  * reload. The message remembers that it had cards, and the chat tells the student to ask again.
+ * The debug trace (tool arguments, chunk previews) is memory-only too, and is simply dropped.
  */
-function withoutCards(c: Conversation): Conversation {
-  if (!c.messages.some((m) => m.cards?.length)) return c;
-  return { ...c, messages: c.messages.map((m) => (m.cards?.length ? { ...m, cards: undefined, cardsOmitted: true } : m)) };
+function forStorage(c: Conversation): Conversation {
+  if (!c.messages.some((m) => m.cards?.length || m.trace)) return c;
+  return {
+    ...c,
+    messages: c.messages.map((m) => {
+      if (!m.cards?.length && !m.trace) return m;
+      const rest: ChatMessage = { ...m };
+      delete rest.trace;
+      return m.cards?.length ? { ...rest, cards: undefined, cardsOmitted: true } : rest;
+    }),
+  };
 }
 
 export function saveConversations(conversations: Conversation[]): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(conversations.map(withoutCards)));
+    localStorage.setItem(KEY, JSON.stringify(conversations.map(forStorage)));
   } catch {
     /* storage full or blocked: the app keeps working in memory */
   }
