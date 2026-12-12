@@ -101,3 +101,10 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- C1 (12 Dec 2026): source expansion batch 1 proposed as 13 registry rows with handling `needs_review` (rule books, fees, scholarships, DoSA rules, IEOR, library, hospital); none is ingested until Saanvi approves it in the PR.
+- C1: `get_official_link` now offers only `ingest` and `link_only` rows; `needs_review` rows were previously offered as links because only `blocked` was filtered.
+- C1: `scripts/check_proposed_sources.py` + `ingestion/proposals.py` do the rule 8 check (robots.txt per host, one HEAD per URL) and print the PR table; an unreadable robots.txt is reported as `unknown`, not allowed.
+- C1: no new row for academic calendar PDFs; `SRC-ACAD-CAL` already follows the PDFs on the calendar page one level deep.
+- C1: one row per page whose linked PDFs hold the content (UG rules page, PG rules page, fee pages, scholarship page), so the existing one-level PDF crawl picks up the rule books and circulars; no per-PDF rows.
+- C1: hospital rows point at the frame pages (`hospi_intro.html`, `hospirules.html`) because `www.iitb.ac.in/hospital/` is a frameset with no text; the institute home page links `newsurveys.iitb.ac.in/hospital/`, which failed the TLS handshake from the cloud session, so it is not proposed.
+

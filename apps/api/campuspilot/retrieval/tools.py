@@ -158,6 +158,9 @@ def _stems(text: str) -> set[str]:
     return {_stem(t) for t in re.findall(r"[a-z0-9]+", text.lower())}
 
 
+_LINKABLE_HANDLING = frozenset({"ingest", "link_only"})
+
+
 def _link_score(topic_tokens: list[str], row: SourceRow) -> int:
     fields = [  # (text, weight)
         (row.title, 3),
@@ -185,13 +188,14 @@ def get_official_link(
     """Look up portal/office links in data/sources/registry.csv.
 
     Reads the CSV directly (not the database), so links work on a fresh clone before
-    anything has been ingested.
+    anything has been ingested. Only approved rows are offered: `blocked` rows and proposed
+    `needs_review` rows (not yet approved by a human) are never shown.
     """
     tokens = tokenize(args.topic)
     if not tokens:
         return GetOfficialLinkOutput()
     try:
-        rows = [r for r in load_registry(registry_path) if r.handling != "blocked"]
+        rows = [r for r in load_registry(registry_path) if r.handling in _LINKABLE_HANDLING]
     except (OSError, ValueError, csv.Error):  # missing or malformed registry: no links
         return GetOfficialLinkOutput()
     scored = [(_link_score(tokens, r), r) for r in rows]
