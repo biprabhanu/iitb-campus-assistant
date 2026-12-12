@@ -5,7 +5,9 @@ CampusPilot answers only from the pages listed here. The list lives in
 of each row (checked 2026-11-26) is in [`data/sources/AUDIT.md`](../data/sources/AUDIT.md).
 
 Handling values: `ingest` means fetched, parsed and searchable. `link_only` means the app shows the
-official link but never fetches the content. `blocked` and `needs_review` are not used by any row today.
+official link but never fetches the content. `needs_review` marks a proposed row that a human has
+not approved yet: it is never fetched, indexed or offered as a link (see "Proposed sources" below).
+`blocked` is not used by any row today.
 
 ## Source table
 
@@ -61,6 +63,21 @@ PDFs failed text extraction (scanned or empty) and are stored as `failed`, never
   fetcher may retry it through an SSH alias named `passpoli`. Robots-blocked pages are never retried.
 - **Stay inside the approved list.** Only `ingest` rows are fetched. Pages that only need a login
   (ASC, Moodle, Support) are never crawled.
+
+## Department, centre and school sites (roadmap C4, proposed)
+
+32 rows with handling `needs_review`, one per academic department (16), academic centre (13) and
+school (3) on the official list of academic units, <https://www.iitb.ac.in/academic-units>
+(checked 12 Dec 2026). IEOR is not repeated here because roadmap C1 proposes it. Each row is
+tier 1, its issuer is the unit itself, and its URL is the unit's own iitb.ac.in host as linked
+from that list. MEMS is the one exception: the list links `https://www.iitb.ac.in/mems/en`.
+Service centres (CC, CDEEP, PPCCLT, WMC, ASC) and the Makerspace are not departments, centres or
+schools, so they are not proposed. Until a row is approved, `get_official_link` never offers it.
+
+The notes column holds the unit's name and the short names that the official list or the unit's
+own host name gives (for example "ME" for `www.me.iitb.ac.in`, "HSS", "C-MInDS"), so a student can
+ask by either. A short all-capitals code is matched even when it is also an English stopword
+("ME", "IT"); in lower case, "me" is still ignored.
 
 ## Authority rule
 

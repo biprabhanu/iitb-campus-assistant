@@ -101,3 +101,9 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- C4 (12 Dec 2026): 32 department, centre and school rows proposed as `needs_review` from https://www.iitb.ac.in/academic-units (16 departments, 13 academic centres, 3 schools); IEOR skipped because C1 proposes it; service centres (CC, CDEEP, PPCCLT, WMC, ASC) and the Makerspace left out as they are not departments, centres or schools.
+- C4: the list links aero, CDTIS and CSRE over http; the rows use https because a HEAD over https returned 200 for each.
+- C4: MOCCM appears twice on the list (som.iitb.ac.in/motilal/ and moccm.iitb.ac.in); the row uses the centre's own host. MEMS has no own host on the list, so its row uses www.iitb.ac.in/mems/en as linked.
+- C4: short names in the notes come only from the list's own abbreviations or the unit's host name (ME, CSE, HSS, C-MInDS); course-code prefixes were not added because no official page was checked for them in this run.
+- C4: `get_official_link` keeps a 2-4 letter all-capitals word even if it is a stopword ("ME", "IT"); a topic written entirely in capitals keeps none.
+- C4: the approval gate (`get_official_link` offers only `ingest` and `link_only` rows) is copied line for line from the C1 pull request, so the 32 proposed rows are not offered on main whichever pull request merges first.
