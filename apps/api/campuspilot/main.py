@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from campuspilot.api import connectors as connector_routes
+from campuspilot.api import moodle_files as moodle_file_routes
 from campuspilot.api.errors import ApiError
 from campuspilot.api.middleware import LimitsAndLogMiddleware
 from campuspilot.api.ratelimit import RateLimiter
@@ -133,6 +134,7 @@ def create_app() -> FastAPI:
     # their routes are not even registered (CONTRACT §11.1; tests/test_connectors_contract.py).
     if not settings.hosted:
         app.include_router(connector_routes.router)
+        app.include_router(moodle_file_routes.router)  # Moodle course files, CONTRACT §13
     return app
 
 

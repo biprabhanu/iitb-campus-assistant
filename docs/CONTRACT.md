@@ -551,3 +551,37 @@ are never read." plus a "Refresh ASC data" button (shows `refreshed_at`).
 **`make asc-check`** (`scripts/asc_check.py`): uses the Keychain login, prints counts only:
 timetable slots, current courses, registration window open/closed + count, scholarship month view (a note, no fee rows), profile
 fields filled, offered IE courses Autumn 2026.
+
+## 13. Moodle course-file download (roadmap D3; local only, read-only)
+
+Code: `campuspilot/moodle/files.py`, endpoints `campuspilot/api/moodle_files.py`, schemas
+`campuspilot/schemas/moodle_files.py`. The router is mounted only in local mode, and both endpoints
+answer 404 `NOT_AVAILABLE` unless `MOODLE_FILES_ENABLED=true`. Download is never a model tool, and
+no file name or file content goes to any model.
+
+| Method & path | Body → response | Notes |
+|---|---|---|
+| `GET /v1/moodle/files?course=IE624` | → `CourseFilesOutput{course, files: [CourseFile], mode, demo, note}` | `type: file` entries of `core_course_get_contents`. The Moodle URL stays on the server; `CourseFile.id` is a hash of course id + URL. Calendar-link and demo modes return a `note` and no files. |
+| `POST /v1/moodle/files/download` | `DownloadFilesRequest{course_code, file_ids?, dest_dir}` → `DownloadFilesOutput{saved, skipped, failed, items}` | Needs `X-CampusPilot-Confirm: yes` and the rate limit. `file_ids` omitted = every file (at most 100). |
+
+- **Token only.** A web-service token is needed (`MOODLE_TOKEN` or the Keychain). With a calendar
+  link: 409 `NOT_CONNECTED`, "Downloading course files needs a Moodle web-service token…".
+- **What is fetched.** Only `https://<MOODLE_BASE_URL host>/webservice/pluginfile.php/…` links from
+  the course contents, with the token added as the `token` query field (other fields kept). No
+  redirects followed; a redirect, a non-200 answer or Moodle's HTTP-200 JSON error makes that file
+  `failed`.
+- **Politeness.** One job at a time (a second one gets 409 `BUSY`); files one after another, at
+  least `MOODLE_DOWNLOAD_INTERVAL_S` (1 s) apart; `MOODLE_DOWNLOAD_TIMEOUT_S` (60 s) per file.
+- **Size.** `MOODLE_DOWNLOAD_MAX_MB` (50) per file, checked on the listed size, the
+  `content-length` and while streaming.
+- **Folder.** `dest_dir` must be an absolute, existing, writable folder outside the repository
+  (400 `BAD_REQUEST` otherwise; the path is never echoed). Files go to
+  `<dest>/<course short name>/<section>/<Moodle folder path>/<file name>`, every part cleaned
+  (no `/ \ : * ? " < > |` or control characters, no leading or trailing dots, Windows reserved
+  names prefixed with `_`, at most 120 characters). The real path must stay inside `dest_dir`,
+  symlinks included.
+- **Never overwrites.** Same name and same size already there → `skipped`. Same name, other size →
+  saved as `name (2).ext`. Bytes go to a hidden `.campuspilot-*.part` file that is renamed only
+  when complete and deleted on any failure.
+- **Never echoed or logged:** the token, file URLs, the destination path. Item paths are relative
+  to `dest_dir`.
