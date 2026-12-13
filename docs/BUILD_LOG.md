@@ -101,3 +101,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- E3 (13 Dec 2026): docs/PILOT.md drafted for team sign-off; the pilot uses the hosted site with the student's own Groq key and optional Moodle link only; webmail, ASC, Google Calendar and the course-server Gemma stay out of the pilot (ASC waits for institute permission).
+- E3: six gates before any outside student joins (institute permission, team sign-off, live UI browser check, Render log check, feedback storage decision, team contact); pilot length, dates and survey are proposals for the team.
+- E3: tests/test_pilot_doc.py ties the doc's rate limits, history turns and "access log is off" claim to config.py and the Dockerfile, so the consent text cannot drift from the server.
