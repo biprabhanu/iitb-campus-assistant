@@ -101,3 +101,7 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- C7 (13 Dec 2026): ResoBin course reviews and resources read at question time through two tier-2 `doc` tools behind `RESOBIN_ENABLED=false`; nothing indexed. Same client rules as C6 (GET only, 2 s apart, 15 min cache, 401/403 = needs a login).
+- C7: a redirect is treated as a login wall (ResoBin uses IITB SSO) and redirects are not followed; a 404 means "no data for this course" and is cached.
+- C7: review authors, resource uploaders and file links are dropped in the parser, so they never reach a model or a card.
+- C7: API base, paths and field names are unverified assumptions (no live request from scheduled runs); the parser accepts a few field-name variants, and the live check is left to a team member.

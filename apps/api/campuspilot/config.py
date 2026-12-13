@@ -126,6 +126,18 @@ class Settings(BaseSettings):
     gcal_timezone: str = "Asia/Kolkata"
     gcal_reminder_minutes: int = 30
 
+    # --- ResoBin public data (roadmap C7): course reviews and shared resources, read-only, no
+    # login, tier 2 (students' opinions). Off by default until a team member has done the one
+    # live check: the endpoints answer without a login and ResoBin's terms allow this use.
+    # Public data only, so it is not a "connector" and is not forced off in hosted mode.
+    # CONNECTORS_DEMO=true serves data/fixtures/resobin instead of the live API.
+    resobin_enabled: bool = False
+    resobin_api_base: str = "https://resobin.gymkhana.iitb.ac.in/api"  # server setting only
+    resobin_web_base: str = "https://resobin.gymkhana.iitb.ac.in"  # links in source cards
+    resobin_timeout_s: float = 10.0
+    resobin_min_interval_s: float = 2.0  # one request at a time, at least 2 s apart
+    resobin_cache_ttl_s: int = 900
+
     # One short extra model call that decides "ask a clarifying question?" (agent/clarify.py).
     clarify_precheck: bool = True
     # After a document search, also look up registry portal links (agent/orchestrator.py).
@@ -147,6 +159,10 @@ class Settings(BaseSettings):
     @property
     def gcal_on(self) -> bool:
         return self.gcal_enabled and not self.hosted
+
+    @property
+    def resobin_on(self) -> bool:
+        return self.resobin_enabled
 
     @property
     def enabled_connectors(self) -> list[str]:

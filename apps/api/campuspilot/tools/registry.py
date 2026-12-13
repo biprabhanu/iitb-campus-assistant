@@ -30,6 +30,7 @@ from campuspilot.schemas.connectors import (
     SearchMyMailInput,
     UpcomingEventsInput,
 )
+from campuspilot.schemas.resobin import ResoBinResourcesInput, ResoBinReviewsInput
 from campuspilot.schemas.tools import (
     GetCourseContentsInput,
     GetMyDeadlinesInput,
@@ -72,6 +73,8 @@ class ToolSpec:
     local_only: bool = False
     # Overrides Settings.tool_timeout_s (ASC reads several slow pages, ~1 s apart).
     timeout_s: float | None = None
+    # Offered only when this optional public-data source is switched on ("resobin").
+    requires: str | None = None
 
 
 # ---------- lazy callers ----------
@@ -139,6 +142,24 @@ def _asc(name: str) -> Callable[[Any], Awaitable[Any]]:
         return await _call_connector("asc", name, args)
 
     return run
+
+
+def _resobin(name: str) -> Callable[[Any], Awaitable[Any]]:
+    async def run(args: Any) -> Any:
+        module = importlib.import_module("campuspilot.resobin")
+        try:
+            return await getattr(module, name)(args)
+        except module.ResoBinError as exc:
+            raise ToolFailure(exc.message) from exc
+
+    return run
+
+
+def _resobin_evidence(name: str) -> Callable[[Any], ev.ToolEvidence]:
+    def convert(output: Any) -> ev.ToolEvidence:
+        return getattr(importlib.import_module("campuspilot.resobin.tools"), name)(output)
+
+    return convert
 
 
 async def _clarify(args: AskClarificationInput) -> AskClarificationInput:
@@ -319,6 +340,31 @@ _SPECS = [
         to_cards=cd.from_asc_detail,
         timeout_s=40.0,
     ),
+    # ResoBin public data (roadmap C7): tier 2 students' opinions, citable like documents.
+    # Offered only when RESOBIN_ENABLED=true (off until the live check, see config.py).
+    ToolSpec(
+        "resobin_course_reviews",
+        "Student reviews of one course from ResoBin (student-run Gymkhana course site): "
+        "workload, grading and teaching as students saw them. Opinions, not official rules; "
+        "for credits, slots or prerequisites use the official sources.",
+        ResoBinReviewsInput,
+        "Reading course reviews on ResoBin",
+        "doc",
+        _resobin("resobin_course_reviews"),
+        _resobin_evidence("from_reviews"),
+        requires="resobin",
+    ),
+    ToolSpec(
+        "resobin_course_resources",
+        "Study resources students shared for one course on ResoBin (notes, past papers, "
+        "slides): titles, modules and short descriptions.",
+        ResoBinResourcesInput,
+        "Finding course resources on ResoBin",
+        "doc",
+        _resobin("resobin_course_resources"),
+        _resobin_evidence("from_resources"),
+        requires="resobin",
+    ),
     ToolSpec(
         "ask_clarification",
         "Ask the student ONE short question when the answer depends on cohort, programme, "
@@ -340,7 +386,7 @@ def offered_tools(settings: Settings | None = None, *, local_model: bool = True)
     it (CONTRACT §10.4). Mail and ASC tools are offered only when their connector is on, which
     is never in hosted mode (Settings.webmail_on / asc_on). Google Calendar has no tool at all.
     `local_only` tools (the student's own ASC data) are hidden unless the chat model is local
-    (CONTRACT §11.8).
+    (CONTRACT §11.8). ResoBin tools (public data) are offered only when RESOBIN_ENABLED=true.
     """
     settings = settings or get_settings()
     hidden = set()
@@ -348,10 +394,13 @@ def offered_tools(settings: Settings | None = None, *, local_model: bool = True)
         hidden.add("mail")
     if not settings.asc_on:
         hidden.add("asc")
+    sources_on = {"resobin": settings.resobin_on}
     return [
         spec
         for spec in TOOLS.values()
-        if spec.kind not in hidden and (local_model or not spec.local_only)
+        if spec.kind not in hidden
+        and (local_model or not spec.local_only)
+        and (spec.requires is None or sources_on.get(spec.requires, False))
     ]
 
 

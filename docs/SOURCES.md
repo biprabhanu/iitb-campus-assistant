@@ -46,6 +46,25 @@ PDFs failed text extraction (scanned or empty) and are stored as `failed`, never
   totals above). They are stored as `failed` and never indexed, so their content can't be cited
   either.
 
+## ResoBin (live API, not indexed; roadmap C7)
+
+ResoBin is the student-run course site of the IIT Bombay Gymkhana (DevCom). Two tools read its
+course reviews and shared resources at question time (CONTRACT §13). Nothing is crawled or
+indexed. Answers cite the ResoBin course page as tier 2, and the evidence text says that reviews
+are students' opinions, not official rules.
+
+- Off by default (`RESOBIN_ENABLED=false`).
+- **Not checked live yet, and it may need a login.** The API base
+  (`https://resobin.gymkhana.iitb.ac.in/api`), the paths `courses/<code>/reviews` and
+  `courses/<code>/resources`, the JSON field names and the page link `/courses/<code>` are
+  assumptions written into the fixtures in `data/fixtures/resobin/`. A team member must check them
+  once and confirm that ResoBin's terms allow this use before the flag is turned on. If every
+  endpoint needs a login, the roadmap marks C7 as blocked and the flag stays off.
+- GET only, at most one request every 2 seconds, cached in memory for 15 minutes, with the same
+  User-Agent as the ingester. A 401, 403 or redirect (the SSO page) is reported as "needs a login"
+  and never retried or worked around.
+- Review authors and resource uploaders are never kept, and file links are never passed on.
+
 ## How we fetch responsibly
 
 - **Identify ourselves.** Every request sends the User-Agent `CampusPilot-student-prototype (IE624 course project)`.
