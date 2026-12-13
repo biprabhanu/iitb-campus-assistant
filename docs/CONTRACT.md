@@ -551,3 +551,42 @@ are never read." plus a "Refresh ASC data" button (shows `refreshed_at`).
 **`make asc-check`** (`scripts/asc_check.py`): uses the Keychain login, prints counts only:
 timetable slots, current courses, registration window open/closed + count, scholarship month view (a note, no fee rows), profile
 fields filled, offered IE courses Autumn 2026.
+
+## 13. ResoBin public data (roadmap C7; read-only, no login)
+
+(§12 is InstiApp, roadmap C6, in its own pull request.)
+
+**Flag:** `RESOBIN_ENABLED` (default `false`). Public data, so it is allowed in local and hosted
+mode and for every model; it is off until the live check below. `CONNECTORS_DEMO=true` serves the
+fixtures in `data/fixtures/resobin/<CODE>.json` and makes no request.
+
+**Tools** (kind `doc`; results are evidence blocks with `tier="2"`, cited like documents):
+
+| Tool | Input | Reads |
+|---|---|---|
+| `resobin_course_reviews` | `course` (IE 611, ie611, IE-611 → `IE611`; anything else is rejected), `limit` 1–8 (5) | `GET {RESOBIN_API_BASE}/courses/<CODE>/reviews`; most upvoted first, then newest |
+| `resobin_course_resources` | `course`, `limit` 1–10 (8) | `GET .../courses/<CODE>/resources`; newest first |
+
+**Payloads accepted:** a bare list, or an object with a `results` or `data` list. Review text from
+`body`, `content` or `text` (HTML stripped, at most 600 characters); date from `timestamp`,
+`created_at` or `created`; upvotes from `votes`, `votes_count` or `upvotes` (a number or a list of
+voters). Resource `title` (required), `description` (at most 300 characters), `modules` or
+`module`, `tags` (strings or `{"name"}` objects). Rows without an id or text/title are skipped.
+**Never kept:** authors, uploaders, roll numbers, file links.
+
+**Evidence:** one item per course and tool. Issuer "ResoBin (IIT Bombay Gymkhana DevCom,
+student-run)", URL `{RESOBIN_WEB_BASE}/courses/<CODE>`, `checked_at` = fetch date, `demo: true`
+for fixtures. The text starts with "students' opinions, not official rules" (reviews) or "not
+checked by the course staff" (resources). No rows → no evidence and the note "ResoBin has no
+public reviews for <CODE>." / "ResoBin lists no public resources for <CODE>.".
+
+**Client:** GET only, no cookies or auth headers, redirects not followed, User-Agent as the
+ingester, one request at a time at least `RESOBIN_MIN_INTERVAL_S=2` apart, memory cache
+`RESOBIN_CACHE_TTL_S=900`, timeout `RESOBIN_TIMEOUT_S=10`. 404 = no data (cached). Errors (never
+cached): 401, 403 or a redirect = "ResoBin asks for a login for this data, so it is not read.";
+other status = "ResoBin answered with HTTP <code>."; bad JSON, timeout and connection errors each
+have one friendly line.
+
+**Pending (human):** one live check that the endpoints answer without a login, of the API base,
+paths, field names and page link, plus confirming that ResoBin's terms allow this use (roadmap C7).
+If every endpoint needs a login, C7 is blocked and the flag stays off.
