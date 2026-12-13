@@ -101,3 +101,8 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- D3 (13 Dec 2026): Moodle course-file download is two local-only endpoints behind MOODLE_FILES_ENABLED (off by default), not a model tool, because it writes to the student's disk; only a click with the confirm header starts it.
+- D3: downloads need a web-service token; the iCal link cannot fetch files, so calendar mode answers NOT_CONNECTED with that reason. IITB has no student web-service key (27 Nov), so the live check waits for a token.
+- D3: only https pluginfile links on the Moodle host are fetched, no redirects, one file at a time 1 s apart, 50 MB per file; httpx 0.28 `params=` replaces the query, so the token is merged into the existing query by hand (forcedownload=1 kept).
+- D3: files go to <dest>/<course>/<section>/<folder>/<name> with cleaned names, a realpath check inside the folder, never an overwrite (same size skipped, else "name (2).ext"), and a temp file renamed only when complete; a folder inside the repo is refused so files cannot reach Git.
+- D3 slice 1 is the backend only; the Settings/course UI to pick files and a folder is the next slice.
