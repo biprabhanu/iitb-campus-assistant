@@ -4,6 +4,7 @@ import { Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SettingsSection } from "@/components/app-actions";
 import { ConnectorsSection } from "@/components/connector-settings";
+import { FeedbackSection } from "@/components/feedback-settings";
 import { HostedSettings } from "@/components/hosted-settings";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { deleteMoodleCredentials, sendMoodleCredentials } from "@/lib/api";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { Credentials } from "@/hooks/use-credentials";
 import type { ConnectorsState } from "@/hooks/use-connectors";
 import type { StatusState } from "@/hooks/use-status";
-import type { ProviderInfo } from "@/lib/types";
+import type { Conversation, ProviderInfo } from "@/lib/types";
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "warn" }) {
   return (
@@ -30,6 +31,7 @@ export function SettingsDialog({
   state,
   onRefreshStatus,
   onClearHistory,
+  conversations,
   hosted,
   creds,
   providers,
@@ -42,6 +44,8 @@ export function SettingsDialog({
   state: StatusState;
   onRefreshStatus: () => void;
   onClearHistory: () => void;
+  /** For Settings → Feedback: counts and exports the rated answers kept in this browser. */
+  conversations: Conversation[];
   /** Hosted mode shows the key and browser-side Moodle settings instead of the Keychain ones. */
   hosted: boolean;
   creds: Credentials;
@@ -131,6 +135,7 @@ export function SettingsDialog({
             creds={creds}
             providers={providers}
             state={state}
+            conversations={conversations}
             onForgetAll={() => {
               onForgetAll();
               onOpenChange(false);
@@ -193,6 +198,8 @@ export function SettingsDialog({
               <Row label="Mode" value={status?.mode ?? "Unknown"} />
             </dl>
           </section>
+
+          <FeedbackSection conversations={conversations} hosted={false} />
 
           <section aria-labelledby="data-h">
             <h3 id="data-h" className="text-sm font-semibold">Local data</h3>

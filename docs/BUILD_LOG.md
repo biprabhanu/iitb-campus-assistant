@@ -101,3 +101,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- E2 (slice 1, 13 Dec 2026): optional note (≤ 500 chars) after a thumb, stored on the message in localStorage with the chat; taking the rating back drops the note.
+- E2: Settings → Feedback (local and hosted) exports rated answers as a JSON file through a browser download; no request is made and nothing is uploaded. Where opted-in feedback is collected stays a team decision (roadmap E2 blocker).
+- E2: in the export, answers of kind moodle or personal, or with mail/ASC cards, keep only the rating and the note (question, answer and sources are null/empty), so personal data never ends up in a shared file.

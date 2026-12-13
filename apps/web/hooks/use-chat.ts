@@ -2,6 +2,7 @@
 // All chat state in one place: the conversation list, the active chat and the
 // streaming of one answer at a time.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanComment } from "@/lib/feedback";
 import { clearConversations, historyForApi, loadConversations, newId, saveConversations } from "@/lib/history";
 import { streamChat, type RequestAuth } from "@/lib/sse";
 import type { ChatMessage, Conversation } from "@/lib/types";
@@ -220,7 +221,18 @@ export function useChat({ hosted, auth }: ChatOptions) {
   const setFeedback = useCallback(
     (msgId: string, value: "up" | "down") => {
       if (!activeId) return;
-      patchMessage(activeId, msgId, (m) => ({ ...m, feedback: m.feedback === value ? undefined : value }));
+      // Taking a rating back also drops its comment.
+      patchMessage(activeId, msgId, (m) =>
+        m.feedback === value ? { ...m, feedback: undefined, feedbackComment: undefined } : { ...m, feedback: value },
+      );
+    },
+    [activeId, patchMessage],
+  );
+
+  const setFeedbackComment = useCallback(
+    (msgId: string, text: string) => {
+      if (!activeId) return;
+      patchMessage(activeId, msgId, (m) => (m.feedback ? { ...m, feedbackComment: cleanComment(text) } : m));
     },
     [activeId, patchMessage],
   );
@@ -242,5 +254,6 @@ export function useChat({ hosted, auth }: ChatOptions) {
     deleteChat,
     clearAll,
     setFeedback,
+    setFeedbackComment,
   };
 }
