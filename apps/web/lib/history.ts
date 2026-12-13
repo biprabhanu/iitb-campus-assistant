@@ -94,7 +94,7 @@ export function groupConversations(list: Conversation[], now = new Date()): { na
     .filter((g) => g.items.length > 0);
 }
 
-// Thumbs up/down are kept on the message itself (no text is attached or sent).
+// Thumbs up/down and the optional comment are kept on the message itself; nothing is sent (lib/feedback.ts).
 export function newId(): string {
   try {
     return crypto.randomUUID();

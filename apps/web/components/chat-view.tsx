@@ -14,6 +14,7 @@ interface ChatViewProps {
   onSend: (text: string) => void;
   onRegenerate: (id: string) => void;
   onFeedback: (id: string, value: "up" | "down") => void;
+  onFeedbackComment: (id: string, text: string) => void;
   /** Shown instead of the suggestion cards when there are no messages (e.g. the hosted key card). */
   emptyContent?: React.ReactNode;
 }
@@ -21,7 +22,7 @@ interface ChatViewProps {
 const NEAR_BOTTOM_PX = 80;
 
 /** The scrolling message column. Auto-scroll pauses when the user scrolls up. */
-export function ChatView({ chatId, messages, loaded, streamingId, waking, onSend, onRegenerate, onFeedback, emptyContent }: ChatViewProps) {
+export function ChatView({ chatId, messages, loaded, streamingId, waking, onSend, onRegenerate, onFeedback, onFeedbackComment, emptyContent }: ChatViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true); // should new content keep us pinned to the bottom?
   const [showJump, setShowJump] = useState(false);
@@ -86,6 +87,7 @@ export function ChatView({ chatId, messages, loaded, streamingId, waking, onSend
                     onQuickReply={onSend}
                     onRegenerate={onRegenerate}
                     onFeedback={onFeedback}
+                    onFeedbackComment={onFeedbackComment}
                   />
                 )}
               </div>
