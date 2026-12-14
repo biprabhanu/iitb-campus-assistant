@@ -101,3 +101,8 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- D1 slice 1 (14 Dec 2026): deterministic feasibility core in `campuspilot/planner/` (clashes, prerequisites, credits); no tool, routing or UI yet (slice 2).
+- D1: clash times come from ASC's own Running Courses slot cell ("4 Mon-4A-11:35:00-12:30:00- ..."), not from a hand-copied slot table; a meeting ASC lists without times is reported as unchecked, never guessed.
+- D1: prerequisite rules are judged only when they are plain AND/OR with brackets; AND and OR mixed without brackets, or any other word, is "unparsed" and left to the student. Several rules for one course (one per program group) with mixed results give "depends_on_program".
+- D1: no built-in credit limit; the caller passes it, and without one the credit check says "not_checked" (the official rule is a human item). Audit and dropped courses are not counted (needs_human_review).
+- D1: "taken" means listed in a past semester of the ASC record; grades are never read, so the checker cannot tell passed from failed and the answer must say so.

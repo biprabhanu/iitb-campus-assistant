@@ -30,6 +30,7 @@ from campuspilot.schemas.connectors import (
     AscProfile,
     AscTimetableSlot,
 )
+from campuspilot.schemas.planner import Meeting
 
 _CODE = r"[A-Za-z]{2,4}\s?\d{3,4}[A-Za-z]?"
 CODE_RE = re.compile(rf"\b({_CODE})\b")
@@ -568,11 +569,37 @@ def parse_all_dept(html: str) -> dict[str, str]:
 class RunningRow:
     course: AscCourse
     detail_href: str | None = field(default=None, repr=False)
+    slot_text: str = field(default="", repr=False)  # the raw Slot cell, for its schedule
 
 
 def _slot_name(text: str) -> str | None:
     """Live Slot cells hold the slot then its schedule ("4 Mon-4A-11:35:00-12:30:00- ...")."""
     return text.split()[0] if text.split() else None
+
+
+# "Mon-4A-11:35:00-12:30:00-": day, sub-slot, then start and end. Some meetings have no times
+# ("Thu-1C-Class Room : LT 001"); those are kept as untimed labels, never guessed.
+_MEETING_RE = re.compile(
+    r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)-([0-9A-Za-z]{1,4})-"
+    r"(?:(\d{1,2}):(\d{2})(?::\d{2})?-(\d{1,2}):(\d{2})(?::\d{2})?)?"
+)
+
+
+def parse_slot_meetings(text: str) -> tuple[list[Meeting], list[str]]:
+    """Weekly meetings from a live Slot cell, plus the labels of meetings listed without times."""
+    meetings: list[Meeting] = []
+    untimed: list[str] = []
+    for m in _MEETING_RE.finditer(text or ""):
+        day, label = m[1], m[2].upper()
+        if m[3] is None:
+            untimed.append(f"{day} {label}")
+            continue
+        start, end = f"{int(m[3]):02d}:{m[4]}", f"{int(m[5]):02d}:{m[6]}"
+        if start < end:
+            meetings.append(Meeting(day=day, start=start, end=end, label=label))  # type: ignore[arg-type]
+        else:
+            untimed.append(f"{day} {label}")  # an end before the start is not trusted
+    return meetings, untimed
 
 
 def _slot_venue(text: str) -> str | None:
@@ -636,6 +663,7 @@ def parse_running_courses(html: str, semester: str = "") -> list[RunningRow]:
                         semester=semester,
                     ),
                     html_lib.unescape(str(link["href"])) if link else None,
+                    at(c_slot),
                 )
             )
         if found and (best is None or len(found) > best[0]):
