@@ -101,3 +101,7 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - Live Running Courses slot cells hold slot plus schedule; slot = first token, room from "Class Room : X".
 - Hosted Settings mirrors the local layout; Webmail, ASC and Google show as local-only with setup steps; hosted makes no /v1/connectors calls.
 - Final pass (27 Nov 2026): docs made consistent with code; hosted acceptance 68%/12% recorded; ASC crsedetail/Prereq/standing mapped live; fee tool shown as "Scholarship month view"; Moodle iCal check and one live Add with dedupe; fresh clone passes; docs/FINAL_REPORT.md written.
+- A2 slice (14 Dec 2026): a scheduled run wrote only the dev split of questions_v2 (95 questions, author claude-scheduled-run, review_status draft); the test split is left to a teammate who does not tune prompts, as the roadmap requires.
+- A2: every dev answer fact comes from a document in index release index-2026-12-07, with a verbatim quote per expected source in questions_v2_evidence.jsonl (a sidecar file, so the question schema of the A3 evaluator stays unchanged).
+- A2: scripts/check_eval_evidence.py checks the evidence links offline (CI) and, with --db, finds every quote in an index; questions by a prompt tuner may only be in dev.
+- A2: questions whose answer could change once open source PRs merge (mess menus, course reviews) were left out of the abstain set.
