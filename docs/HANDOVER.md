@@ -1,6 +1,17 @@
 # Handover: current state
 
-Last updated: 2026-11-27 (final pre-submission pass; see `docs/FINAL_REPORT.md`). Update this file at the end of every session (see `CLAUDE.md`).
+Last updated: 2026-12-11 (post-course: student pilot roadmap; see `docs/ROADMAP.md`). Update this file at the end of every session (see `CLAUDE.md`).
+
+## Post-course work (from 11 Dec 2026)
+
+- Goal: a real pilot for IIT Bombay students. Plan and backlog: `docs/ROADMAP.md`.
+- Workflow agreed with the owner: changes arrive as PRs on `auto/<item>-<name>` branches from
+  scheduled Claude runs; humans review and merge. Pull before working; conflicts are settled in
+  the PR.
+- A1 (`scripts/run.py`, Windows CI job) is in review. Still to verify: `mock-dev` on a real
+  Windows laptop.
+- Open questions for the owner: the official slot-time table and credit limit rule (D1), a Moodle
+  REST token (D3), who grants institute permission before real users, README team names.
 
 ## Where the project is
 
