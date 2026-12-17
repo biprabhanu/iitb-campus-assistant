@@ -111,3 +111,7 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - A3: the human spot-check is a seeded 20-answer CSV (gitignored, like results JSON); `--score-spotcheck` gives human precision and judge agreement.
 - A3: "answers with no citation" is reported per split, since uncited hosted answers were the main hosted miss (docs/EVAL.md) and B1 targets them.
 - A3: `--mock` runs the API in process (TestClient) on a temp demo index with `.env`, Moodle settings and connectors off, so it makes no network request.
+- A2 slice (14 Dec 2026): a scheduled run wrote only the dev split of questions_v2 (95 questions, author claude-scheduled-run, review_status draft); the test split is left to a teammate who does not tune prompts, as the roadmap requires.
+- A2: every dev answer fact comes from a document in index release index-2026-12-07, with a verbatim quote per expected source in questions_v2_evidence.jsonl (a sidecar file, so the question schema of the A3 evaluator stays unchanged).
+- A2: scripts/check_eval_evidence.py checks the evidence links offline (CI) and, with --db, finds every quote in an index; questions by a prompt tuner may only be in dev.
+- A2: questions whose answer could change once open source PRs merge (mess menus, course reviews) were left out of the abstain set.
