@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -92,8 +93,11 @@ def request(dest, **kw) -> DownloadFilesRequest:
 
 
 def all_files(root) -> list[str]:
+    # POSIX separators on every OS, like the paths the API reports (Windows CI caught this)
     return sorted(
-        os.path.relpath(os.path.join(d, n), root) for d, _, names in os.walk(root) for n in names
+        Path(os.path.relpath(os.path.join(d, n), root)).as_posix()
+        for d, _, names in os.walk(root)
+        for n in names
     )
 
 
