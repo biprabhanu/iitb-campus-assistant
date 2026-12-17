@@ -36,6 +36,8 @@ import type {
   SSEEvent,
   SourceItem,
   StatusResponse,
+  TraceEvent,
+  TraceTool,
 } from "./types";
 
 const MODEL = "gemma4:26b-a4b-it-q4_K_M";
@@ -336,6 +338,8 @@ export async function* mockChatStream(req: ChatRequest, signal: AbortSignal, aut
   }
   if (signal.aborted) return;
 
+  if (req.debug && !hosted) yield { event: "trace", data: mockTrace(script, req.message) };
+
   yield {
     event: "done",
     data: {
@@ -349,6 +353,58 @@ export async function* mockChatStream(req: ChatRequest, signal: AbortSignal, aut
       ...script.done,
     },
   };
+}
+
+/**
+ * The `trace` event the local API sends when the request sets `debug` (ROADMAP B3). Demo values:
+ * the chunk ids and scores are made up, in the same shape as the real ones.
+ */
+function mockTrace(script: Script, message: string): TraceEvent {
+  const kindOf = (name: string) =>
+    name === "search_campus_docs" || name === "get_official_link"
+      ? "doc"
+      : name === "ask_clarification"
+        ? "control"
+        : name.startsWith("asc_")
+          ? "asc"
+          : name in PERSONAL_LABELS
+            ? "mail"
+            : "moodle";
+  const docs = script.sources.filter((s) => s.kind === "doc");
+  const cited = new Set(script.done.citations ?? []);
+  const tools = script.tools.map((name, i): TraceTool => {
+    const kind = kindOf(name);
+    const args: TraceTool["arguments"] = {};
+    if (name === "search_campus_docs") args.query = message.slice(0, 200);
+    if (name === "get_official_link") args.topic = message.slice(0, 200);
+    return {
+      name,
+      kind,
+      arguments: args,
+      state: "done",
+      duration_ms: 40 + 15 * i,
+      auto: false,
+      results: name === "search_campus_docs" ? docs.length : kind === "mail" || kind === "asc" ? (script.cards?.length ?? 0) : null,
+    };
+  });
+  const searchIndex = script.tools.indexOf("search_campus_docs");
+  const chunks =
+    searchIndex < 0
+      ? []
+      : docs.map((s, i) => ({
+          tool_index: searchIndex,
+          rank: i + 1,
+          chunk_id: 101 + i,
+          source_id: "demo",
+          title: s.title,
+          locator: s.locator ?? null,
+          tier: 1,
+          score: Math.round((9.5 - 1.75 * i) * 1000) / 1000,
+          evidence_id: s.id,
+          cited: cited.has(s.id),
+          preview: (s.snippet ?? "").slice(0, 160),
+        }));
+  return { routing: script.tools.length ? "model" : "no_tools", tools, chunks };
 }
 
 // ---------- mock for the other endpoints ----------

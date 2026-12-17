@@ -1,8 +1,9 @@
 """Chat request and SSE event models (docs/CONTRACT.md §2 and §3).
 
 The SSE stream from `POST /v1/chat` sends, in order:
-  status -> (tool start/done)* -> sources? -> cards? -> token* -> done
-(`cards` is v2, local mode only: Webmail / ASC cards, CONTRACT §11.)
+  status -> (tool start/done)* -> sources? -> cards? -> token* -> trace? -> done
+(`cards` is v2, local mode only: Webmail / ASC cards, CONTRACT §11. `trace` is local mode only,
+and only when the request sets `debug: true`.)
 or, at any point, a single `error` event that ends the stream.
 """
 
@@ -66,6 +67,8 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     # The browser may send more; the server keeps only the last 20 turns.
     history: list[ChatTurn] = Field(default_factory=list, max_length=100)
+    # Local mode only: ask for one `trace` event before `done` (ROADMAP B3). Hosted ignores it.
+    debug: bool = False
 
 
 # ---------- SSE event payloads ----------
@@ -127,6 +130,59 @@ class DoneEvent(BaseModel):
     # Additive fields (beyond the master prompt's minimum contract):
     answer_kind: AnswerKind = "answer"
     office_links: list[OfficeLink] = Field(default_factory=list)
+
+
+# How the first tool round was chosen (debug trace only):
+#   model = the model asked for the tools; no_tools = the model answered without a tool;
+#   forced_search / forced_mail / forced_asc = the backend made the call the model skipped;
+#   clarify_precheck = the clarification pre-check asked a question first;
+#   cloud_asc_refusal = a personal ASC question with a cloud model got the fixed reply.
+TraceRouting = Literal[
+    "model",
+    "no_tools",
+    "forced_search",
+    "forced_mail",
+    "forced_asc",
+    "clarify_precheck",
+    "cloud_asc_refusal",
+]
+TraceArg = str | int | float | bool | None
+
+
+class TraceTool(BaseModel):
+    """One tool call in the debug trace. Arguments are trimmed; results are never included."""
+
+    name: str
+    kind: str  # doc, moodle, mail, asc, control (ask_clarification)
+    arguments: dict[str, TraceArg] = Field(default_factory=dict)
+    state: Literal["done", "error"]
+    duration_ms: int
+    auto: bool = False  # true when the backend made this call, not the model
+    results: int | None = None  # documents: chunks returned; Webmail/ASC: cards
+
+
+class TraceChunk(BaseModel):
+    """One retrieved document chunk, in the order the search returned it."""
+
+    tool_index: int  # index into TraceEvent.tools
+    rank: int  # 1-based within that search
+    chunk_id: int
+    source_id: str
+    title: str
+    locator: str | None = None
+    tier: int
+    score: float  # higher is better (negated BM25 plus the tier boost)
+    evidence_id: str | None = None  # the S-id it was shown to the model under
+    cited: bool = False
+    preview: str  # first 160 characters of the chunk text
+
+
+class TraceEvent(BaseModel):
+    """`trace` SSE event: what happened inside one answer (local mode, debug only)."""
+
+    routing: TraceRouting
+    tools: list[TraceTool] = Field(default_factory=list)
+    chunks: list[TraceChunk] = Field(default_factory=list)
 
 
 class ErrorEvent(BaseModel):

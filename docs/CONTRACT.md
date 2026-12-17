@@ -42,7 +42,7 @@ One log line per request: `request_id model mode tools=[..] chunks=[..] latency_
 ## 3. SSE stream from `POST /v1/chat`
 
 Each event is `event: <name>\ndata: <json>\n\n`. Order:
-`status` → (`tool` start/done pairs)* → `sources` (0 or 1 time, before the first token) → `token`* → `done`.
+`status` → (`tool` start/done pairs)* → `sources` (0 or 1 time, before the first token) → `token`* → `trace`? → `done`.
 An `error` event may replace everything after `status` and ends the stream.
 
 ```
@@ -55,6 +55,24 @@ event: done     data: {"citations":["S1","M2"],"follow_up":null|{"question":"...
                        "answer_kind":"answer|clarify|abstain","office_links":[{"title":..,"url":..,"issuer":..}]}
 event: error    data: {"code":"MODEL_OFFLINE|TIMEOUT|BAD_REQUEST|RATE_LIMITED|INTERNAL","message":"human-friendly text"}
 ```
+
+**Debug trace (ROADMAP B3, local mode only).** `ChatRequest` has an optional `debug: bool`
+(default `false`). When it is `true` and `DEPLOY_MODE=local`, the server sends one `trace` event
+just before `done` (not on `error`). Hosted mode accepts the field and never sends a trace.
+
+```
+event: trace    data: {"routing":"model|no_tools|forced_search|forced_mail|forced_asc|clarify_precheck|cloud_asc_refusal",
+                       "tools":[{"name":"search_campus_docs","kind":"doc","arguments":{"query":"..."},"state":"done|error",
+                                 "duration_ms":12,"auto":false,"results":6}],
+                       "chunks":[{"tool_index":0,"rank":1,"chunk_id":42,"source_id":"acad-calendar","title":"...",
+                                  "locator":"Autumn, p. 2","tier":1,"score":7.125,"evidence_id":"S1","cited":true,
+                                  "preview":"first 160 characters"}]}
+```
+
+`auto: true` marks a call the server made itself (forced search, automatic official-link lookup,
+clarification pre-check). Arguments are trimmed to 200 characters. Only document chunks are
+listed; Moodle, Webmail and ASC results are counted (`results`) and never copied into the trace.
+The server does not log or store the trace, and the UI keeps it in memory only.
 
 `SourceItem` = `{id, title, issuer, url, locator, checked_at, kind: "doc"|"moodle", snippet,
 course, due_at, activity_url, demo}`. A `moodle` item with `due_at` is drawn as a deadline card.

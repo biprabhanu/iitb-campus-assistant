@@ -12,6 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useChat } from "@/hooks/use-chat";
 import { useConnectors } from "@/hooks/use-connectors";
 import { useCredentials } from "@/hooks/use-credentials";
+import { useDebugTrace } from "@/hooks/use-debug-trace";
 import { useStatus } from "@/hooks/use-status";
 import { providerList } from "@/lib/providers";
 
@@ -28,7 +29,8 @@ export function AppShell() {
   const modeKnown = status.deployMode !== null || status.checked || status.wake !== "ready";
   const providers = useMemo(() => providerList(status.status?.providers), [status.status?.providers]);
   const auth = useMemo(() => ({ llm: creds.llm, moodle: creds.moodle }), [creds.llm, creds.moodle]);
-  const chat = useChat({ hosted, auth });
+  const [debugTrace, setDebugTrace] = useDebugTrace();
+  const chat = useChat({ hosted, auth, debug: debugTrace && !hosted });
   const needsKey = hosted && creds.loaded && !creds.llm;
   // null = "default": closed on mobile, open on desktop.
   const [sidebar, setSidebar] = useState<boolean | null>(null);
@@ -135,6 +137,8 @@ export function AppShell() {
         providers={providers}
         section={settingsSection}
         connectors={connectors}
+        debugTrace={debugTrace}
+        onDebugTraceChange={setDebugTrace}
         onForgetAll={() => {
           creds.forgetAll();
           chat.clearAll();

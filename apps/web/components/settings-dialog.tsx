@@ -6,6 +6,7 @@ import type { SettingsSection } from "@/components/app-actions";
 import { ConnectorsSection } from "@/components/connector-settings";
 import { HostedSettings } from "@/components/hosted-settings";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { deleteMoodleCredentials, sendMoodleCredentials } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Credentials } from "@/hooks/use-credentials";
@@ -36,6 +37,8 @@ export function SettingsDialog({
   section,
   connectors,
   onForgetAll,
+  debugTrace,
+  onDebugTraceChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,6 +53,9 @@ export function SettingsDialog({
   /** Local mode only: the v2 connectors (Webmail, ASC, Google Calendar). */
   connectors: ConnectorsState;
   onForgetAll: () => void;
+  /** Local mode only: show a per-answer debug trace (tools, chunks, scores). */
+  debugTrace: boolean;
+  onDebugTraceChange: (on: boolean) => void;
 }) {
   const [secret, setSecret] = useState(""); // lives only in this component's memory
   const [busy, setBusy] = useState(false);
@@ -192,6 +198,19 @@ export function SettingsDialog({
               <Row label="Sources indexed" value={status ? String(status.sources_indexed) : "Unknown"} />
               <Row label="Mode" value={status?.mode ?? "Unknown"} />
             </dl>
+          </section>
+
+          <section aria-labelledby="dev-h">
+            <h3 id="dev-h" className="text-sm font-semibold">Developer</h3>
+            <div className="mt-2">
+              <Switch
+                id="debug-trace"
+                checked={debugTrace}
+                onCheckedChange={onDebugTraceChange}
+                label="Show debug trace"
+                description="Under each new answer: the tools called, the chunks retrieved and their scores. Kept in memory only, never saved with your chats."
+              />
+            </div>
           </section>
 
           <section aria-labelledby="data-h">
