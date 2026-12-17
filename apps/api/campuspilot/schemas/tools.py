@@ -43,7 +43,7 @@ class DocChunkHit(BaseModel):
     category: str | None = None
     checked_at: str | None = None  # document fetched_at (ISO)
     published_at: str | None = None  # date found in document text, else None
-    score: float  # higher is better (negated BM25 plus tier boost)
+    score: float  # higher is better: negated BM25 plus tier boost, or the RRF score (hybrid)
 
 
 class SearchCampusDocsOutput(BaseModel):
