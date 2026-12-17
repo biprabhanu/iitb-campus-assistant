@@ -25,6 +25,24 @@ jobs:
       - name: Install
         working-directory: apps/api
         run: uv sync --frozen --no-dev --extra pdf
+      - name: Fetch the previous release's manifest (for the change report)
+        # Best effort: on the first release, or if the download fails, every document counts as added.
+        run: |
+          set -uo pipefail
+          mkdir -p prev
+          # Newest published index-* release, and the id of its manifest.json asset (REST only).
+          read -r prev asset < <(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '
+            [.[] | select(.draft | not) | select(.tag_name | startswith("index-"))]
+            | sort_by(.published_at) | last
+            | select(. != null)
+            | "\(.tag_name) \([.assets[] | select(.name == "manifest.json") | .id][0] // "")"') || true
+          if [[ "${asset:-}" =~ ^[0-9]+$ ]] && gh api -H "Accept: application/octet-stream" \
+              "repos/${GITHUB_REPOSITORY}/releases/assets/${asset}" > prev/manifest.json; then
+            echo "previous release: $prev"
+          else
+            rm -f prev/manifest.json
+            echo "no previous manifest; the change report will list every document as added"
+          fi
       - name: Ingest all approved sources (polite, rate-limited)
         run: apps/api/.venv/bin/python scripts/ingest.py --all-approved
       - name: Write manifest and checksums
@@ -33,6 +51,14 @@ jobs:
           set -euo pipefail
           tag=$(apps/api/.venv/bin/python scripts/release_index.py --db data/campuspilot.db --out dist/index)
           echo "base_tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Change report (documents changed since the previous release)
+        run: |
+          set -euo pipefail
+          py=apps/api/.venv/bin/python
+          $py scripts/index_changes.py --old prev/manifest.json --new dist/index/manifest.json
+          $py scripts/index_changes.py --old prev/manifest.json --new dist/index/manifest.json \
+            --format markdown > dist/changes.md
+          cat dist/changes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Create the release
         run: |
           set -euo pipefail
@@ -43,7 +69,12 @@ jobs:
             tag="$base-$n"
             n=$((n + 1))
           done
+          {
+            echo "Search index built from the approved source registry. See manifest.json for per-document hashes."
+            echo
+            cat dist/changes.md
+          } > dist/release-notes.md
           gh release create "$tag" \
             dist/index/campuspilot.db dist/index/manifest.json dist/index/SHA256SUMS \
             --title "Index $tag" \
-            --notes "Search index built from the approved source registry. See manifest.json for per-document hashes."
+            --notes-file dist/release-notes.md
