@@ -115,3 +115,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - A2: every dev answer fact comes from a document in index release index-2026-12-07, with a verbatim quote per expected source in questions_v2_evidence.jsonl (a sidecar file, so the question schema of the A3 evaluator stays unchanged).
 - A2: scripts/check_eval_evidence.py checks the evidence links offline (CI) and, with --db, finds every quote in an index; questions by a prompt tuner may only be in dev.
 - A2: questions whose answer could change once open source PRs merge (mess menus, course reviews) were left out of the abstain set.
+- B1 (offline slice): grounding guard in the orchestrator. Uncited institutional answers are held back, regenerated once with the same evidence plus one reminder, then replaced by the abstain sentence; link-only routing gets a backend search.
+- B1: the guard is on for cloud models only by default (`GROUNDING_GUARD=cloud`: byok and fallback), so local Gemma keeps its measured 96%/75% behaviour; `all` and `off` are switches.
+- B1: the gate holds tokens until the first valid citation instead of buffering the whole answer, so a cited answer still streams; time to first token now includes the words before the first marker (not measured live yet).

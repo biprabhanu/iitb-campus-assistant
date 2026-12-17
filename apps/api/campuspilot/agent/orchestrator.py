@@ -7,6 +7,10 @@ Steps: ask the model which tools to use -> run them (validated, time-limited, ma
 -> send `sources` -> send `cards` (v2 Webmail / ASC) -> stream the answer (abstain prefix and
 bad citations stripped) -> `done`.
 
+Grounding guard (setting GROUNDING_GUARD, on for cloud models by default): the backend adds a
+document search if the model only looked up a portal link, and an institutional answer is held
+back until its first valid citation; an uncited answer is regenerated once, then abstains.
+
 Personal data (Moodle, Webmail, ASC) never goes back to the chat model: those tools return
 cards for the UI and a template sentence written by our code; the model only learns a count.
 """
@@ -119,6 +123,16 @@ def chunk_text(text: str, size: int = 20) -> list[str]:
 ABSTAIN_TEXT = (
     "I couldn't verify this in my sources, so I won't guess. "
     "Please check with the office or portal linked below."
+)
+# Grounding guard (ROADMAP B1): sent once when an institutional answer came back with no valid
+# citation. The uncited draft is never shown to the student.
+REGENERATE_TEXT = (
+    "Your answer above has no citation. Answer the question again using only the evidence, "
+    "and cite every claim with its evidence id in square brackets, like [S1]. If the evidence "
+    'does not answer the question, start your reply with "ABSTAIN:".'
+)
+UNCITED_LIMITATION = (
+    "The model's answer had no citation, even after one retry, so it was not shown."
 )
 
 
@@ -263,6 +277,37 @@ def _success_outcome(
     return ToolOutcome(True, "\n".join(parts), links=links)
 
 
+async def _backend_call(
+    spec: ToolSpec,
+    args: dict[str, Any],
+    store: EvidenceStore,
+    settings: Settings,
+    budget: EvidenceBudget | None,
+    trace: RunTrace,
+    messages: list[Message],
+    office_links: list[OfficeLink],
+    limitations: list[str] | None = None,
+) -> AsyncIterator[Event]:
+    """A tool call the backend makes itself (not the model's choice): same events, same
+    evidence and tool message as a model call."""
+    trace.tools.append(spec.name)
+    yield "tool", ToolEvent(name=spec.name, label=spec.label, state="start").model_dump()
+    outcome = await _execute_tool(spec, args, store, settings.tool_timeout_s, budget)
+    state = "done" if outcome.ok else "error"
+    yield "tool", ToolEvent(name=spec.name, label=spec.label, state=state).model_dump()
+    office_links.extend(outcome.links)
+    if limitations is not None and outcome.limitation:
+        limitations.append(outcome.limitation)
+    messages.append(
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"function": {"name": spec.name, "arguments": args}}],
+        }
+    )
+    messages.append({"role": "tool", "tool_name": spec.name, "content": outcome.content})
+
+
 async def _lookup_office_links(topic: str, timeout_s: float) -> list[OfficeLink]:
     """On abstain, find the office/portal ourselves if the model didn't."""
     try:
@@ -303,6 +348,61 @@ def _forced_search(message: str) -> LLMReply:
     """Gemma sometimes answers or abstains without looking anything up. We never let it
     finish an institutional question without a search, so the backend makes the call itself."""
     return LLMReply(tool_calls=[ToolCall("search_campus_docs", {"query": message[:300]})])
+
+
+def _guard_on(settings: Settings, llm: LLMClient) -> bool:
+    """Is the grounding guard on for this model? (setting GROUNDING_GUARD, ROADMAP B1)"""
+    if settings.grounding_guard == "all":
+        return True
+    return settings.grounding_guard == "cloud" and llm.mode not in LOCAL_MODES
+
+
+# ---------- the final answer, filtered (and gated by the grounding guard) ----------
+
+
+@dataclass
+class AnswerState:
+    """Filters for one streamed answer. With `released=False` (the grounding guard), text is
+    held back until the first valid citation or an abstain, so an uncited draft is never shown."""
+
+    abstain: AbstainFilter
+    cites: CitationFilter
+    released: bool = True
+    held: str = ""
+
+    def gate(self, text: str) -> str:
+        if self.released:
+            return text
+        self.held += text
+        if self.cites.cited or self.abstain.abstained:
+            self.released = True
+            text, self.held = self.held, ""
+            return text
+        return ""
+
+
+async def filtered_answer(pieces: AsyncIterator[str], state: AnswerState) -> AsyncIterator[str]:
+    """Abstain prefix, then citation check, then the gate. Yields text safe to show now."""
+    async for piece in pieces:
+        text = state.gate(state.cites.feed(state.abstain.feed(piece)))
+        if text:
+            yield text
+    tail = state.gate(state.cites.feed(state.abstain.flush()) + state.cites.flush())
+    if tail:
+        yield tail
+
+
+def _new_state(store: EvidenceStore, gated: bool) -> AnswerState:
+    return AnswerState(AbstainFilter(), CitationFilter(store.ids()), released=not gated)
+
+
+def _retry_messages(messages: list[Message], draft: str) -> list[Message]:
+    """The conversation for the one regeneration: the uncited draft, then the reminder."""
+    extra: list[Message] = []
+    if draft.strip():
+        extra.append({"role": "assistant", "content": draft})
+    extra.append({"role": "user", "content": REGENERATE_TEXT})
+    return [*messages, *extra]
 
 
 # ---------- the main loop ----------
@@ -508,6 +608,24 @@ async def _run(
         # (no tools offered), so the first words reach the student as soon as they're written.
         break
 
+    guard = _guard_on(settings, llm)
+    # Grounding guard: a router that looked up only a portal link (no document search) still
+    # gets a real search, so the answer has documents to cite (ROADMAP B1).
+    search_spec = by_name.get("search_campus_docs")
+    if (
+        guard
+        and follow_up is None
+        and search_spec is not None
+        and "search_campus_docs" not in trace.tools
+        and any(TOOLS[n].kind == "doc" for n in trace.tools if n in TOOLS)
+        and not _is_small_talk(request.message)
+    ):
+        args = {"query": request.message[:300]}
+        async for event in _backend_call(
+            search_spec, args, store, settings, budget, trace, messages, office_links, limitations
+        ):
+            yield event
+
     # Official portals (support portal, ASC, InstiApp...) are registry links, not documents,
     # so a document search alone misses them. If the model searched but didn't look up links,
     # the backend does it too (local and cheap) so the answer can cite the right portal.
@@ -520,26 +638,10 @@ async def _run(
         and "get_official_link" not in trace.tools
     ):
         args = {"topic": request.message[:200]}
-        trace.tools.append(link_spec.name)
-        yield (
-            "tool",
-            ToolEvent(name=link_spec.name, label=link_spec.label, state="start").model_dump(),
-        )
-        outcome = await _execute_tool(link_spec, args, store, settings.tool_timeout_s, budget)
-        state = "done" if outcome.ok else "error"
-        yield (
-            "tool",
-            ToolEvent(name=link_spec.name, label=link_spec.label, state=state).model_dump(),
-        )
-        office_links.extend(outcome.links)
-        messages.append(
-            {
-                "role": "assistant",
-                "content": "",
-                "tool_calls": [{"function": {"name": link_spec.name, "arguments": args}}],
-            }
-        )
-        messages.append({"role": "tool", "tool_name": link_spec.name, "content": outcome.content})
+        async for event in _backend_call(
+            link_spec, args, store, settings, budget, trace, messages, office_links
+        ):
+            yield event
 
     trace.chunk_ids = store.chunk_ids()
     if store.items:
@@ -571,17 +673,28 @@ async def _run(
             yield "done", done.model_dump(mode="json")
             return
 
-    abstain, cites = AbstainFilter(), CitationFilter(store.ids())
+    # Grounding guard: an institutional answer must cite. The text is held until the first
+    # valid citation (or an abstain); an uncited answer is regenerated once, then abstains.
+    gated = guard and doc_ran and not _is_small_talk(request.message)
+    answer = _new_state(store, gated)
     emitted = bool(moodle_texts)
-    async for piece in _answer_pieces(llm, messages, final_reply):
-        text = cites.feed(abstain.feed(piece))
-        if text:
+    async for text in filtered_answer(_answer_pieces(llm, messages, final_reply), answer):
+        emitted = True
+        yield "token", {"text": text}
+    if not answer.released:
+        retry = _new_state(store, gated=True)
+        async for text in filtered_answer(
+            llm.stream(_retry_messages(messages, answer.held)), retry
+        ):
             emitted = True
             yield "token", {"text": text}
-    tail = cites.feed(abstain.flush()) + cites.flush()
-    if tail:
-        emitted = True
-        yield "token", {"text": tail}
+        if not retry.released:  # still uncited: the fixed abstain sentence, never the draft
+            retry.abstain.abstained = True
+            limitations.append(UNCITED_LIMITATION)
+            emitted = True
+            yield "token", {"text": ABSTAIN_TEXT}
+        answer = retry
+    abstain, cites = answer.abstain, answer.cites
     if not emitted:
         emitted_text = "I could not produce an answer. Please try rephrasing your question."
         yield "token", {"text": emitted_text}

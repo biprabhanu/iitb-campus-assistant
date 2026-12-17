@@ -153,6 +153,12 @@ with `mode=fallback` and `ALLOW_PERSONAL_DATA_TO_CLOUD=false`, Moodle tools are 
   evidence is missing). The backend replaces the model's wording with one fixed sentence
   ("I couldn't verify this in my sources, so I won't guess. …"), sets `answer_kind="abstain"`,
   and fills `office_links` from `get_official_link` (it calls it itself if the model didn't).
+  Grounding guard (setting `GROUNDING_GUARD`, default `cloud` = `byok` and `fallback` modes):
+  when a document tool ran, the answer's tokens are held back until its first valid citation.
+  An answer that ends with no valid citation is never shown; the model is asked once more
+  (same evidence plus one reminder). If that answer is also uncited, the backend sends the
+  abstain sentence, sets `answer_kind="abstain"` and adds a limitation. If the model looked up
+  only a portal link, the backend also runs `search_campus_docs` with the question.
 - `answer`: everything else.
 
 ## 7. SQLite (`data/campuspilot.db`, gitignored) — owned by data

@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     clarify_precheck: bool = True
     # After a document search, also look up registry portal links (agent/orchestrator.py).
     auto_official_links: bool = True
+    # Grounding guard (ROADMAP B1, agent/orchestrator.py): the backend makes sure a document
+    # search ran, and an institutional answer with no valid citation is regenerated once, then
+    # replaced by the abstain sentence. "cloud" = bring-your-own-key and fallback models only
+    # (local Gemma keeps its measured behaviour); "all" = every model; "off" = never.
+    grounding_guard: Literal["off", "cloud", "all"] = "cloud"
 
     @property
     def hosted(self) -> bool:
