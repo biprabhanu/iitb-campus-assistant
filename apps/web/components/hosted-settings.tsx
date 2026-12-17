@@ -1,10 +1,11 @@
 "use client";
 // Settings body for hosted mode. Same layout as the local Settings: AI key, Moodle, Connectors (a guide
-// only), Model status, then the data kept in this browser with "Forget everything".
+// only), Model status, Feedback (export only), then the data kept in this browser with "Forget everything".
 import { useState } from "react";
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { KeyGuide, ProviderNote, ProviderSelect, TestButton, TestResult, type TestOutcome } from "@/components/key-fields";
 import { llmOutcome } from "@/components/key-card";
+import { FeedbackSection } from "@/components/feedback-settings";
 import { HostedConnectorsGuide } from "@/components/hosted-connectors-guide";
 import { SecretInput } from "@/components/secret-input";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { parseMoodleInput, validateKey, validateModel, MOODLE_ICAL_PREFIX } from
 import { cn } from "@/lib/utils";
 import type { Credentials } from "@/hooks/use-credentials";
 import type { StatusState } from "@/hooks/use-status";
-import type { ProviderInfo } from "@/lib/types";
+import type { Conversation, ProviderInfo } from "@/lib/types";
 
 function SectionHeading({ id, children, note }: { id: string; children: React.ReactNode; note?: string }) {
   return (
@@ -240,11 +241,13 @@ export function HostedSettings({
   creds,
   providers,
   state,
+  conversations,
   onForgetAll,
 }: {
   creds: Credentials;
   providers: ProviderInfo[];
   state: StatusState;
+  conversations: Conversation[];
   onForgetAll: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -267,6 +270,8 @@ export function HostedSettings({
           {status?.index_version && <Row label="Index version" value={status.index_version} />}
         </dl>
       </section>
+
+      <FeedbackSection conversations={conversations} hosted />
 
       <section aria-labelledby="hs-data-h">
         <SectionHeading id="hs-data-h" note="Your keys and your chats live only in this browser. Forgetting clears keys, Moodle credentials and chat history.">

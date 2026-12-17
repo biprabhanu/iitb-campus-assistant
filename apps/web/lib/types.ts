@@ -232,6 +232,7 @@ export interface ChatMessage {
   done?: DoneEvent;
   error?: ErrorEvent;
   feedback?: "up" | "down";
+  feedbackComment?: string; // optional, up to 500 characters; kept in this browser only (lib/feedback.ts)
 }
 
 export interface Conversation {

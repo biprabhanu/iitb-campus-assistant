@@ -171,3 +171,6 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - D3: only https pluginfile links on the Moodle host are fetched, no redirects, one file at a time 1 s apart, 50 MB per file; httpx 0.28 `params=` replaces the query, so the token is merged into the existing query by hand (forcedownload=1 kept).
 - D3: files go to <dest>/<course>/<section>/<folder>/<name> with cleaned names, a realpath check inside the folder, never an overwrite (same size skipped, else "name (2).ext"), and a temp file renamed only when complete; a folder inside the repo is refused so files cannot reach Git.
 - D3 slice 1 is the backend only; the Settings/course UI to pick files and a folder is the next slice.
+- E2 (slice 1, 13 Dec 2026): optional note (≤ 500 chars) after a thumb, stored on the message in localStorage with the chat; taking the rating back drops the note.
+- E2: Settings → Feedback (local and hosted) exports rated answers as a JSON file through a browser download; no request is made and nothing is uploaded. Where opted-in feedback is collected stays a team decision (roadmap E2 blocker).
+- E2: in the export, answers of kind moodle or personal, or with mail/ASC cards, keep only the rating and the note (question, answer and sources are null/empty), so personal data never ends up in a shared file.

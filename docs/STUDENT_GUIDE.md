@@ -52,9 +52,23 @@ Then, for each connector:
 | Your Moodle calendar link | Stays in your browser. It is sent only to reach IITB Moodle, and the server does not store it. |
 | Your Moodle content (deadlines, courses) | Shown to you only. **It is never sent to the AI provider.** |
 | Your questions, and the excerpts of official pages used to answer | **Sent to the AI provider you chose** (for example Groq). Their privacy rules apply to that. |
+| Your thumbs up or down, and the optional note on an answer | Stay in your browser with the chat. Never sent. You can export them as a file (see below). |
 | Anything else | The server stores nothing about you. |
 
 Gemini's free tier may use your prompts to improve Google's products. Groq is recommended.
+
+## Feedback on answers
+
+Under each answer, press the thumbs up or thumbs down. A small box opens for an optional note (up to
+500 characters); press **Skip** if you have nothing to add. Pressing the same thumb again takes the
+rating and the note back.
+
+Ratings and notes stay in this browser with your chats and are never sent. To help the team, open
+Settings → **Feedback** and press **Export feedback**. This saves a JSON file
+(`campuspilot-feedback-<date>.json`) with, for each rated answer: the rating, your note, the
+question, the answer and the official pages it cited. For answers built from your Moodle, mail or
+ASC, the file holds only the rating and your note, without the question or the answer. Open the
+file to check it, then share it yourself if you want to.
 
 ## Forget everything
 

@@ -106,6 +106,7 @@ export function AppShell() {
               onSend={chat.send}
               onRegenerate={chat.regenerate}
               onFeedback={chat.setFeedback}
+              onFeedbackComment={chat.setFeedbackComment}
               emptyContent={emptyContent}
             />
             <Composer
@@ -132,6 +133,7 @@ export function AppShell() {
         state={status}
         onRefreshStatus={status.refresh}
         onClearHistory={chat.clearAll}
+        conversations={chat.conversations}
         hosted={hosted}
         creds={creds}
         providers={providers}
