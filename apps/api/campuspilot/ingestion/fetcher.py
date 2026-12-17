@@ -45,6 +45,7 @@ class Fetcher:
         self._sleep = sleep
         self._last_request: dict[str, float] = {}
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+        self._robots_status: dict[str, int] = {}  # HTTP status of robots.txt, 0 = no response
 
     # ---------- politeness ----------
 
@@ -88,8 +89,14 @@ class Fetcher:
                 parser = urllib.robotparser.RobotFileParser()
                 parser.parse(["User-agent: *", "Disallow: /"])
             self._robots[host] = parser  # None = no usable robots.txt = allowed
+            self._robots_status[host] = res.status
         parser = self._robots[host]
         return True if parser is None else parser.can_fetch(USER_AGENT, url)
+
+    def robots_status(self, url: str) -> int | None:
+        """HTTP status of the host's robots.txt (0 = no response), None if not read yet."""
+        parsed = urlparse(url)
+        return self._robots_status.get(f"{parsed.scheme}://{parsed.netloc}")
 
     # ---------- public API ----------
 
