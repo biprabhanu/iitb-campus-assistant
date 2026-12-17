@@ -19,6 +19,7 @@ from campuspilot.schemas.tools import (
     ListMyCoursesOutput,
     SearchCampusDocsOutput,
 )
+from campuspilot.tools.untrusted import defuse
 
 
 @dataclass
@@ -58,8 +59,9 @@ class Evidence:
             "url": self.url,
         }
         attr_text = " ".join(f'{k}="{escape(str(v), quote=True)}"' for k, v in attrs.items() if v)
-        # Stop retrieved text from closing the block early and posing as instructions.
-        safe_text = self.text.replace("</evidence", "<\\/evidence")
+        # Stop retrieved text from closing the block early, forging another block or a tool
+        # note, or faking a new chat turn (every spelling; see tools/untrusted.py).
+        safe_text = defuse(self.text, ("evidence", "note"))
         return f"<evidence {attr_text}>\n{safe_text}\n</evidence>"
 
     def to_source(self) -> SourceItem:

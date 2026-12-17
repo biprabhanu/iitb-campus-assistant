@@ -135,6 +135,14 @@ Tool results go back to the model as a `role: "tool"` message whose content is e
 </evidence>
 ```
 
+Chunk text is defused before it is wrapped (`tools/untrusted.py`): every spelling of `<evidence>`,
+`</evidence>` and `<note>` (any case, spaces, attributes, zero-width characters, full-width
+brackets) and chat-template control tokens such as `<start_of_turn>` or `<|im_start|>` become
+`[tag removed]`, so retrieved text cannot close its block, forge another block or a tool note,
+or fake a new turn. Mail text gets the same treatment for `<mail>` (§11.4). The E1 suite
+(`tests/test_injection_suite.py`, fixtures in `data/fixtures/injection/`) checks this and the
+structural limits: tools are chosen before any evidence exists, and the answer call has no tools.
+
 IDs are assigned by the orchestrator per turn, in order of first appearance (S1.. docs, M1.. Moodle).
 Docs get **one id per document URL**: further chunks of the same document are merged into that id
 (locator becomes e.g. "p. 2, p. 5"), so the UI shows one card per document. Moodle: one id per

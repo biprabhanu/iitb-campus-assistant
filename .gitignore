@@ -272,6 +272,7 @@ client_secret*.json
 .campuspilot/
 *.eml
 !data/fixtures/mail/*.eml
+!data/fixtures/injection/mail/*.eml
 
 # Claude Code agent worktrees (local only)
 .claude/worktrees/
