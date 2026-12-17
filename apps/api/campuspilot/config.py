@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     moodle_demo_when_unconfigured: bool = True
     moodle_timeout_s: float = 10.0
     moodle_cache_ttl_s: int = 300
+    # Course-file download (roadmap D3; CONTRACT §13). Local mode only, off by default. It needs
+    # a web-service token: the calendar link cannot download files.
+    moodle_files_enabled: bool = False
+    moodle_download_interval_s: float = 1.0  # one file at a time, at least this far apart
+    moodle_download_max_mb: int = 50  # per file
+    moodle_download_timeout_s: float = 60.0  # per file
 
     # --- Storage ---
     campuspilot_db_path: Path = REPO_ROOT / "data" / "campuspilot.db"
