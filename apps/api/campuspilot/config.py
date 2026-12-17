@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     campuspilot_db_path: Path = REPO_ROOT / "data" / "campuspilot.db"
     campuspilot_raw_dir: Path = REPO_ROOT / "data" / "raw"
     campuspilot_registry_csv: Path = REPO_ROOT / "data" / "sources" / "registry.csv"
+    # OCR for scanned PDF pages during ingestion (Tesseract, used only when it is installed).
+    campuspilot_ocr: bool = True
 
     # --- API server ---
     api_host: str = "127.0.0.1"

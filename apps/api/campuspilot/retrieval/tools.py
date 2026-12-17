@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse
 
 from campuspilot.config import get_settings
 from campuspilot.ingestion.db import connect, resolve_db_path
+from campuspilot.ingestion.ocr import is_scan_parser
 from campuspilot.ingestion.registry import SourceRow, load_registry
 from campuspilot.retrieval.embeddings import Embedder, dense_rank, has_embeddings, load_embedder
 from campuspilot.schemas.chat import SourcePublic
@@ -64,7 +65,7 @@ def _open_existing(db_path: Path | None) -> sqlite3.Connection | None:
 
 _HIT_COLUMNS = """
         SELECT c.id AS chunk_id, c.document_id, c.heading_path, c.page, c.text, c.audience,
-               d.url, d.title, d.fetched_at, d.published_at,
+               d.url, d.title, d.fetched_at, d.published_at, d.parser,
                s.id AS source_id, s.title AS source_title, s.issuer, s.authority_tier, s.category"""
 _HIT_JOINS = """
         JOIN documents d ON d.id = c.document_id
@@ -219,6 +220,7 @@ def _to_hit(row: sqlite3.Row, score: float) -> DocChunkHit:
         category=row["category"],
         checked_at=row["fetched_at"],
         published_at=row["published_at"],
+        from_scan=is_scan_parser(row["parser"]),
         score=score,
     )
 

@@ -141,6 +141,19 @@ def test_hybrid_finds_a_paraphrase_that_bm25_misses(corpus) -> None:
     assert hybrid[0].score == pytest.approx(1 / 61)  # dense rank 1, absent from BM25
 
 
+def test_dense_only_hit_from_a_scan_keeps_the_scan_flag(corpus) -> None:
+    # C2 x B2: a chunk found only by the dense side still says it came from OCR.
+    corpus.execute("UPDATE documents SET parser = 'pymupdf+ocr' WHERE url LIKE '%src-hostel%'")
+    corpus.commit()
+    embedder = ConceptEmbedder()
+    emb.embed_missing_chunks(corpus, embedder)
+    assert search("accommodation for newcomers") == []  # BM25 alone finds nothing
+    [hit] = [h for h in search("accommodation for newcomers", embedder) if "hostel" in h.url]
+    assert hit.from_scan is True
+    others = [h for h in search("examinations mess", embedder) if "hostel" not in h.url]
+    assert others and all(h.from_scan is False for h in others)
+
+
 def test_hybrid_keeps_bm25_hits_and_fuses_scores(corpus) -> None:
     embedder = ConceptEmbedder()
     emb.embed_missing_chunks(corpus, embedder)

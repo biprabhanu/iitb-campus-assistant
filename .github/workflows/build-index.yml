@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Install Tesseract (OCR for scanned PDFs such as the hostel rules)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
       - name: Install
         working-directory: apps/api
         run: uv sync --frozen --no-dev --extra pdf

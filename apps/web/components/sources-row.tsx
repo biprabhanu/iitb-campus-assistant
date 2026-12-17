@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText, ScanText } from "lucide-react";
 import { SourceLabel } from "@/components/source-label";
-import { checkedAgo, cn, domainOf } from "@/lib/utils";
+import { SCAN_NOTE, checkedAgo, cn, domainOf } from "@/lib/utils";
 import type { SourceItem } from "@/lib/types";
 
 const COLLAPSED_COUNT = 4; // show this many cards, then a "+N" card
@@ -24,6 +24,12 @@ function SourceCard({ source, number }: { source: SourceItem; number: number }) 
         </span>
         <span className="line-clamp-2 text-sm font-medium leading-[1.35] text-foreground">{source.title}</span>
       </span>
+      {source.from_scan && (
+        <span data-testid="scan-note" className="flex items-center gap-1 text-[11px] leading-snug text-warning">
+          <ScanText className="h-3 w-3 shrink-0" aria-hidden />
+          {SCAN_NOTE}
+        </span>
+      )}
       <span className="mt-auto block min-w-0 text-xs leading-snug">
         <span className="block truncate text-foreground/90">
           {source.issuer}

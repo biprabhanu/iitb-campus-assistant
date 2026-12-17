@@ -133,3 +133,9 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - C3 (12 Dec 2026): change report on re-ingest is `scripts/index_changes.py`, comparing the previous release's manifest.json with the new one by (source id, URL) and sha256; no DB diff, because the manifest already holds per-document hashes.
 - C3: the weekly Build index workflow fetches the previous manifest through the REST asset endpoint (not `gh release download`, which needs GraphQL); a missing manifest is not an error and every document counts as added.
 - C3: the report is informational (exit 0 whatever changed) and goes to the job log, the job summary and the release notes; it never blocks a release.
+- C2 (12 Dec 2026): OCR scanned PDF pages with the Tesseract CLI (render at 300 dpi with PyMuPDF, stdin to stdout) instead of OCRmyPDF: no new Python dependency, no Ghostscript, no temp files.
+- C2: OCR runs only for pages with images and no text layer, only during ingest/reindex, and only when `tesseract` is on PATH and `CAMPUSPILOT_OCR` is true; otherwise behaviour is as in v1.
+- C2: the scan marker is document-level (`documents.parser = pymupdf+ocr`), read at query time, so the index schema and the released index format do not change.
+- C2: `from_scan` added to DocChunkHit and SourceItem (CONTRACT §5); evidence blocks get `note="From a scan, verify against the PDF"`; source card and citation preview show the same text.
+- C2: SRC-HOSTEL-RULES back to `ingest` (as in MASTER_BUILD_PROMPT.md); needs_human_review by Saanvi. CI and the index build install `tesseract-ocr`.
+- C2: Saanvi approved switching SRC-HOSTEL-RULES back to `ingest` on 12 Dec 2026. Live test ingest with Tesseract 5.3.4 (scratch DB, Passpoli fallback off): the hostel rules PDF indexed as `pymupdf+ocr` with 3 chunks; with C1's fee rows approved, the four 2026-27 fee-circular documents that fail without OCR were indexed as `pymupdf+ocr` too.
