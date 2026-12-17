@@ -422,6 +422,15 @@ date is not uncertain and the data is not demo. `DetectedEvent.id = event_key(me
 - Event detection: rules first (dates, times, venues, known institute senders), then the model
   fills fields. A date is kept only if the rules or the model point at text in the mail
   (`date_text`); otherwise `start=None`, `date_uncertain=true`. Never invent a date.
+- PDF attachments (`MAIL_PDF_DEADLINES`, off by default; roadmap D2): PyMuPDF reads the text
+  locally (at most 3 PDFs per mail, 5 MB, 10 pages), and **no model sees it**. Rules keep a
+  sentence only when it has a deadline phrase and an absolute date (relative words are ignored).
+  The event gets `found_in="pdf"`, `attachment_name` and `evidence` (that sentence, cut after the
+  date or its time). Before it is returned, `evidence` must occur in the PDF text word for word
+  (whitespace aside) and `date_text` must occur in `evidence` and parse to `start`. At most 3
+  events per PDF and 5 per mail. A mail with a PDF is fetched again whole (`BODY.PEEK[]<0.N>`,
+  6 MB cap, the 5 newest such mails per question). The id stays `event_key(message_id, start)`,
+  so a PDF deadline at the same start as the mail's own event is one card (the mail's).
 - Never log mail text, subjects, bodies, ASC pages, grades, passwords, OTPs, cookies or tokens.
 
 ### 11.5 Endpoints (local only; router mounted only when `DEPLOY_MODE=local`)

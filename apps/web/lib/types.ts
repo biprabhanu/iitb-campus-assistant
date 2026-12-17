@@ -316,6 +316,11 @@ export interface DetectedEvent {
   mail_sender: string;
   mail_date?: string | null;
   open_url?: string | null;
+  // Where the date was found (roadmap D2). For "pdf", `evidence` is the sentence, word for word
+  // from the attached PDF, that holds the date.
+  found_in?: "mail" | "pdf";
+  attachment_name?: string | null;
+  evidence?: string;
 }
 
 export type AscWeekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";

@@ -260,6 +260,18 @@ function EventCardView({ card }: { card: EventCard }) {
             <span className="min-w-0"><span className="sr-only">Organizer: </span>{ev.organizer}</span>
           </p>
         )}
+        {ev.found_in === "pdf" && (
+          <p className="flex items-start gap-2" data-testid="event-pdf-evidence">
+            <Paperclip className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="line-clamp-3 min-w-0 break-words">
+              <span className="text-muted-foreground">
+                From the attached PDF{ev.attachment_name ? ` “${ev.attachment_name}”` : ""}
+                {ev.evidence ? ": " : ""}
+              </span>
+              {ev.evidence && <span>“{ev.evidence}”</span>}
+            </span>
+          </p>
+        )}
       </div>
 
       {ev.confidence < LOW_CONFIDENCE && (
