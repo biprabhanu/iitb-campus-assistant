@@ -1,6 +1,26 @@
 # Handover: current state
 
-Last updated: 2026-11-27 (final pre-submission pass; see `docs/FINAL_REPORT.md`). Update this file at the end of every session (see `CLAUDE.md`).
+Last updated: 2026-12-17 (PRs #1–#19 reviewed; integration branch `pilot`; see `docs/ROADMAP.md`). Update this file at the end of every session (see `CLAUDE.md`).
+
+## Post-course work (from 11 Dec 2026)
+
+- Goal: a real pilot for IIT Bombay students. Plan and backlog: `docs/ROADMAP.md`.
+- **17 Dec 2026:** Saanvi now leads the project, guided by Prof. Manjesh Kumar; Bipra has left.
+  PRs #1–#19 (scheduled runs, 11–16 Dec) were reviewed; 17 are merged into the integration branch
+  **`pilot`**. #11 (InstiApp) and #16 (ResoBin) are held until their live APIs are checked: both
+  were written against API shapes that were never verified.
+- Three merge conflicts were resolved on `pilot`: B1/B3 (backend tool calls now go through
+  `_backend_call`, which records the debug trace), B2/C2 (the parser column is in the shared hit
+  columns, so OCR hits are flagged on both search paths) and B3/E2 (Settings shows Feedback, then
+  Developer). Two tests were added for the combinations.
+- `pilot` at the time of the merge: `make test` passes (925 pytest, 68 Playwright). The Docker
+  image is built by CI (no Docker daemon in the review session).
+- `main` still equals `7828d83` and still deploys to Render and Vercel. `pilot` goes to `main`
+  only when Saanvi approves.
+- Workflow: scheduled runs branch from `pilot` and open PRs into `pilot` (see ROADMAP).
+- Open questions: official slot-time table and credit rules (D1, F2); Moodle REST token (D3);
+  IITB SMTP host and permission to send (F5); who grants institute permission before real users;
+  moving the repo, Render and Vercel to Saanvi's accounts.
 
 ## Where the project is
 

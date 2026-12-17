@@ -1,5 +1,5 @@
 "use client";
-import { memo } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { RotateCw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { AbstainCard, ClarifyCard, ErrorCard } from "@/components/answer-cards";
 import { BrandMark } from "@/components/brand-mark";
@@ -9,7 +9,10 @@ import { Markdown } from "@/components/markdown";
 import { PersonalCards } from "@/components/personal-cards";
 import { SourcesRow } from "@/components/sources-row";
 import { StepsTimeline } from "@/components/steps-timeline";
+import { TraceView } from "@/components/trace-view";
+import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { FEEDBACK_COMMENT_MAX } from "@/lib/feedback";
 import { cn, prepareCitations } from "@/lib/utils";
 import type { ChatMessage, SourceItem } from "@/lib/types";
 
@@ -51,9 +54,111 @@ interface AssistantProps {
   onQuickReply: (text: string) => void;
   onRegenerate: (id: string) => void;
   onFeedback: (id: string, value: "up" | "down") => void;
+  onFeedbackComment: (id: string, text: string) => void;
 }
 
-function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuickReply, onRegenerate, onFeedback }: AssistantProps) {
+/**
+ * The optional note under a rated answer (roadmap E2). It opens right after a thumb is pressed, can be
+ * skipped, and stays in this browser with the chat. Settings → Feedback exports it only if the student wants.
+ */
+function FeedbackNote({
+  rating,
+  comment,
+  editing,
+  setEditing,
+  onSave,
+}: {
+  rating: "up" | "down";
+  comment?: string;
+  editing: boolean;
+  setEditing: (v: boolean) => void;
+  onSave: (text: string) => void;
+}) {
+  const [draft, setDraft] = useState(comment ?? "");
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editing) ref.current?.focus();
+  }, [editing]);
+
+  if (editing) {
+    const save = () => {
+      onSave(draft);
+      setEditing(false);
+    };
+    return (
+      <form
+        className="space-y-2 rounded-xl border bg-card px-3 py-2.5"
+        aria-label="Feedback note"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label htmlFor={`fb-${rating}`} className="block text-xs font-medium">
+          {rating === "up" ? "What was useful? (optional)" : "What was wrong or missing? (optional)"}
+        </label>
+        <textarea
+          id={`fb-${rating}`}
+          ref={ref}
+          rows={2}
+          maxLength={FEEDBACK_COMMENT_MAX}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setDraft(comment ?? "");
+              setEditing(false);
+            } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              save();
+            }
+          }}
+          className="block w-full resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+          placeholder={rating === "up" ? "For example: the right office and a clear link" : "For example: the fee amount was out of date"}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" size="sm">Save note</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDraft(comment ?? "");
+              setEditing(false);
+            }}
+          >
+            {comment ? "Cancel" : "Skip"}
+          </Button>
+          <span className="ml-auto text-[11px] text-muted-foreground" aria-live="polite">
+            {draft.length}/{FEEDBACK_COMMENT_MAX} · stays in this browser
+          </span>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+      {comment ? (
+        <>
+          <span className="min-w-0 break-words">
+            Your note: <span className="text-foreground">{comment}</span>
+          </span>
+          <button type="button" className="cursor-pointer underline underline-offset-2 hover:text-foreground" onClick={() => setEditing(true)}>
+            Edit note
+          </button>
+        </>
+      ) : (
+        <button type="button" className="cursor-pointer underline underline-offset-2 hover:text-foreground" onClick={() => setEditing(true)}>
+          Add a note
+        </button>
+      )}
+    </p>
+  );
+}
+
+function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuickReply, onRegenerate, onFeedback, onFeedbackComment }: AssistantProps) {
+  const [noteOpen, setNoteOpen] = useState(false);
   const { content, sources = [], steps = [], done, error } = message;
   const citations = done?.citations ?? []; // only validated ids ever become chips
   const deadlines = sources.filter((s) => s.kind === "moodle" && s.due_at);
@@ -126,6 +231,8 @@ function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuic
           </ul>
         )}
 
+        {!streaming && message.trace && <TraceView trace={message.trace} />}
+
         {!streaming && content && (
           <div
             className={cn(
@@ -155,7 +262,10 @@ function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuic
                     type="button"
                     aria-label={v === "up" ? "Good answer" : "Not helpful"}
                     aria-pressed={on}
-                    onClick={() => onFeedback(message.id, v)}
+                    onClick={() => {
+                      onFeedback(message.id, v);
+                      setNoteOpen(!on); // a new rating opens the note; taking it back closes it
+                    }}
                     className={cn(
                       "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted",
                       on ? "text-accent-text" : "text-muted-foreground hover:text-foreground",
@@ -167,6 +277,16 @@ function AssistantMessageImpl({ message, streaming, waking, busy, isLast, onQuic
               );
             })}
           </div>
+        )}
+        {!streaming && content && message.feedback && (
+          <FeedbackNote
+            key={message.feedback}
+            rating={message.feedback}
+            comment={message.feedbackComment}
+            editing={noteOpen}
+            setEditing={setNoteOpen}
+            onSave={(text) => onFeedbackComment(message.id, text)}
+          />
         )}
       </div>
     </article>

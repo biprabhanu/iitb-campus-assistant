@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email import message_from_bytes, policy
 from email.message import EmailMessage
@@ -16,6 +16,7 @@ from email.utils import parseaddr, parsedate_to_datetime
 
 from bs4 import BeautifulSoup
 
+from campuspilot.mail.attachments import PdfAttachment, pdf_attachments
 from campuspilot.schemas.connectors import MailMessage
 
 SNIPPET_MAX = 300
@@ -26,6 +27,8 @@ BODY_MAX_CHARS = 20_000  # the text we keep for rules and the model; the fetch i
 class ParsedMail:
     message: MailMessage
     body: str  # plain text, whitespace kept as paragraphs (used for date/venue rules)
+    # PDF attachments (decoded, capped). Read only by the deadline rules in pdf_events.py.
+    pdfs: list[PdfAttachment] = field(default_factory=list)
 
 
 def collapse(text: str) -> str:
@@ -99,4 +102,4 @@ def parse_message(
         has_attachments=has_attachments,
         open_url=open_url,
     )
-    return ParsedMail(message=card, body=body)
+    return ParsedMail(message=card, body=body, pdfs=pdf_attachments(msg))

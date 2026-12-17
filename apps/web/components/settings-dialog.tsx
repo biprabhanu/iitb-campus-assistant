@@ -4,14 +4,16 @@ import { Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SettingsSection } from "@/components/app-actions";
 import { ConnectorsSection } from "@/components/connector-settings";
+import { FeedbackSection } from "@/components/feedback-settings";
 import { HostedSettings } from "@/components/hosted-settings";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { deleteMoodleCredentials, sendMoodleCredentials } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Credentials } from "@/hooks/use-credentials";
 import type { ConnectorsState } from "@/hooks/use-connectors";
 import type { StatusState } from "@/hooks/use-status";
-import type { ProviderInfo } from "@/lib/types";
+import type { Conversation, ProviderInfo } from "@/lib/types";
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "warn" }) {
   return (
@@ -30,18 +32,23 @@ export function SettingsDialog({
   state,
   onRefreshStatus,
   onClearHistory,
+  conversations,
   hosted,
   creds,
   providers,
   section,
   connectors,
   onForgetAll,
+  debugTrace,
+  onDebugTraceChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   state: StatusState;
   onRefreshStatus: () => void;
   onClearHistory: () => void;
+  /** For Settings → Feedback: counts and exports the rated answers kept in this browser. */
+  conversations: Conversation[];
   /** Hosted mode shows the key and browser-side Moodle settings instead of the Keychain ones. */
   hosted: boolean;
   creds: Credentials;
@@ -50,6 +57,9 @@ export function SettingsDialog({
   /** Local mode only: the v2 connectors (Webmail, ASC, Google Calendar). */
   connectors: ConnectorsState;
   onForgetAll: () => void;
+  /** Local mode only: show a per-answer debug trace (tools, chunks, scores). */
+  debugTrace: boolean;
+  onDebugTraceChange: (on: boolean) => void;
 }) {
   const [secret, setSecret] = useState(""); // lives only in this component's memory
   const [busy, setBusy] = useState(false);
@@ -131,6 +141,7 @@ export function SettingsDialog({
             creds={creds}
             providers={providers}
             state={state}
+            conversations={conversations}
             onForgetAll={() => {
               onForgetAll();
               onOpenChange(false);
@@ -192,6 +203,21 @@ export function SettingsDialog({
               <Row label="Sources indexed" value={status ? String(status.sources_indexed) : "Unknown"} />
               <Row label="Mode" value={status?.mode ?? "Unknown"} />
             </dl>
+          </section>
+
+          <FeedbackSection conversations={conversations} hosted={false} />
+
+          <section aria-labelledby="dev-h">
+            <h3 id="dev-h" className="text-sm font-semibold">Developer</h3>
+            <div className="mt-2">
+              <Switch
+                id="debug-trace"
+                checked={debugTrace}
+                onCheckedChange={onDebugTraceChange}
+                label="Show debug trace"
+                description="Under each new answer: the tools called, the chunks retrieved and their scores. Kept in memory only, never saved with your chats."
+              />
+            </div>
           </section>
 
           <section aria-labelledby="data-h">

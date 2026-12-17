@@ -2,6 +2,7 @@
 // All chat state in one place: the conversation list, the active chat and the
 // streaming of one answer at a time.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cleanComment } from "@/lib/feedback";
 import { clearConversations, historyForApi, loadConversations, newId, saveConversations } from "@/lib/history";
 import { streamChat, type RequestAuth } from "@/lib/sse";
 import type { ChatMessage, Conversation } from "@/lib/types";
@@ -12,9 +13,11 @@ export interface ChatOptions {
   /** Hosted mode: send the student's own key, keep the request body small. */
   hosted: boolean;
   auth: RequestAuth;
+  /** Local mode only: ask the server for a per-answer debug trace (Settings → Developer). */
+  debug?: boolean;
 }
 
-export function useChat({ hosted, auth }: ChatOptions) {
+export function useChat({ hosted, auth, debug = false }: ChatOptions) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -27,10 +30,10 @@ export function useChat({ hosted, auth }: ChatOptions) {
     convRef.current = conversations; // latest list for event handlers
   }, [conversations]);
   // Latest key and mode, read when a request starts (so a key saved a moment ago is used).
-  const optsRef = useRef({ hosted, auth });
+  const optsRef = useRef({ hosted, auth, debug });
   useEffect(() => {
-    optsRef.current = { hosted, auth };
-  }, [hosted, auth]);
+    optsRef.current = { hosted, auth, debug };
+  }, [hosted, auth, debug]);
 
   // Load saved chats once, in the browser (never during server rendering).
   useEffect(() => {
@@ -69,9 +72,14 @@ export function useChat({ hosted, auth }: ChatOptions) {
       const wakeTimer = setTimeout(() => !gotToken && setWaking(true), WAKE_AFTER_MS);
 
       try {
-        const { hosted: isHosted, auth: requestAuth } = optsRef.current;
+        const { hosted: isHosted, auth: requestAuth, debug: wantTrace } = optsRef.current;
         const events = streamChat(
-          { message: userText, history: historyForApi(priorMessages, { hosted: isHosted, message: userText }) },
+          {
+            message: userText,
+            history: historyForApi(priorMessages, { hosted: isHosted, message: userText }),
+            // The trace is a local debugging aid: a hosted request never asks for it.
+            ...(wantTrace && !isHosted ? { debug: true } : {}),
+          },
           controller.signal,
           isHosted ? requestAuth : undefined,
         );
@@ -99,6 +107,9 @@ export function useChat({ hosted, auth }: ChatOptions) {
                 setWaking(false);
               }
               patchMessage(convId, assistantId, (m) => ({ ...m, content: m.content + ev.data.text }));
+              break;
+            case "trace":
+              patchMessage(convId, assistantId, (m) => ({ ...m, trace: ev.data }));
               break;
             case "done":
               patchMessage(convId, assistantId, (m) => ({ ...m, done: ev.data, status: "complete" }));
@@ -220,7 +231,18 @@ export function useChat({ hosted, auth }: ChatOptions) {
   const setFeedback = useCallback(
     (msgId: string, value: "up" | "down") => {
       if (!activeId) return;
-      patchMessage(activeId, msgId, (m) => ({ ...m, feedback: m.feedback === value ? undefined : value }));
+      // Taking a rating back also drops its comment.
+      patchMessage(activeId, msgId, (m) =>
+        m.feedback === value ? { ...m, feedback: undefined, feedbackComment: undefined } : { ...m, feedback: value },
+      );
+    },
+    [activeId, patchMessage],
+  );
+
+  const setFeedbackComment = useCallback(
+    (msgId: string, text: string) => {
+      if (!activeId) return;
+      patchMessage(activeId, msgId, (m) => (m.feedback ? { ...m, feedbackComment: cleanComment(text) } : m));
     },
     [activeId, patchMessage],
   );
@@ -242,5 +264,6 @@ export function useChat({ hosted, auth }: ChatOptions) {
     deleteChat,
     clearAll,
     setFeedback,
+    setFeedbackComment,
   };
 }

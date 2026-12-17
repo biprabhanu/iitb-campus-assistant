@@ -44,6 +44,8 @@ export interface ChatTurn {
 export interface ChatRequest {
   message: string;
   history: ChatTurn[];
+  /** Local mode only: ask for one `trace` event before `done` (ROADMAP B3). Hosted ignores it. */
+  debug?: boolean;
 }
 
 // ---------- SSE event payloads ----------
@@ -69,6 +71,7 @@ export interface SourceItem {
   checked_at?: string | null;
   kind: SourceKind;
   snippet?: string | null;
+  from_scan?: boolean; // doc text read by OCR from a scanned PDF => "From a scan, verify against the PDF"
   course?: string | null;
   due_at?: string | null; // present => deadline card
   activity_url?: string | null;
@@ -103,6 +106,41 @@ export interface DoneEvent {
   office_links: OfficeLink[];
 }
 
+// ---------- debug trace (local mode, `debug: true` only) ----------
+
+/** How the first tool round was chosen. "forced_*" = the backend made the call the model skipped. */
+export type TraceRouting = "model" | "no_tools" | "forced_search" | "forced_mail" | "forced_asc" | "clarify_precheck" | "cloud_asc_refusal";
+
+export interface TraceTool {
+  name: string;
+  kind: string; // doc, moodle, mail, asc, control
+  arguments: Record<string, string | number | boolean | null>;
+  state: "done" | "error";
+  duration_ms: number;
+  auto: boolean; // the backend made this call, not the model
+  results?: number | null; // documents: chunks returned; Webmail/ASC: cards
+}
+
+export interface TraceChunk {
+  tool_index: number; // index into TraceEvent.tools
+  rank: number; // 1-based within that search
+  chunk_id: number;
+  source_id: string;
+  title: string;
+  locator?: string | null;
+  tier: number;
+  score: number; // higher is better
+  evidence_id?: string | null; // the S-id the model saw it under
+  cited: boolean;
+  preview: string;
+}
+
+export interface TraceEvent {
+  routing: TraceRouting;
+  tools: TraceTool[];
+  chunks: TraceChunk[];
+}
+
 export interface ErrorEvent {
   code: UiErrorCode;
   message: string;
@@ -118,6 +156,7 @@ export type SSEEvent =
   | { event: "sources"; data: SourceItem[] }
   | { event: "cards"; data: Card[] } // v2, local only: after sources, before the first token
   | { event: "token"; data: TokenEvent }
+  | { event: "trace"; data: TraceEvent } // local only, when the request set debug: just before done
   | { event: "done"; data: DoneEvent }
   | { event: "error"; data: ErrorEvent };
 
@@ -189,9 +228,11 @@ export interface ChatMessage {
   sources?: SourceItem[];
   cards?: Card[]; // v2 connector cards (Webmail / ASC); kept in memory only, never saved to localStorage
   cardsOmitted?: boolean; // the cards were dropped when the chat was saved (after a reload)
+  trace?: TraceEvent; // debug view only; kept in memory, never saved to localStorage
   done?: DoneEvent;
   error?: ErrorEvent;
   feedback?: "up" | "down";
+  feedbackComment?: string; // optional, up to 500 characters; kept in this browser only (lib/feedback.ts)
 }
 
 export interface Conversation {
@@ -276,6 +317,11 @@ export interface DetectedEvent {
   mail_sender: string;
   mail_date?: string | null;
   open_url?: string | null;
+  // Where the date was found (roadmap D2). For "pdf", `evidence` is the sentence, word for word
+  // from the attached PDF, that holds the date.
+  found_in?: "mail" | "pdf";
+  attachment_name?: string | null;
+  evidence?: string;
 }
 
 export type AscWeekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";

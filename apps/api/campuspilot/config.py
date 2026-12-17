@@ -54,11 +54,19 @@ class Settings(BaseSettings):
     moodle_demo_when_unconfigured: bool = True
     moodle_timeout_s: float = 10.0
     moodle_cache_ttl_s: int = 300
+    # Course-file download (roadmap D3; CONTRACT §13). Local mode only, off by default. It needs
+    # a web-service token: the calendar link cannot download files.
+    moodle_files_enabled: bool = False
+    moodle_download_interval_s: float = 1.0  # one file at a time, at least this far apart
+    moodle_download_max_mb: int = 50  # per file
+    moodle_download_timeout_s: float = 60.0  # per file
 
     # --- Storage ---
     campuspilot_db_path: Path = REPO_ROOT / "data" / "campuspilot.db"
     campuspilot_raw_dir: Path = REPO_ROOT / "data" / "raw"
     campuspilot_registry_csv: Path = REPO_ROOT / "data" / "sources" / "registry.csv"
+    # OCR for scanned PDF pages during ingestion (Tesseract, used only when it is installed).
+    campuspilot_ocr: bool = True
 
     # --- API server ---
     api_host: str = "127.0.0.1"
@@ -82,6 +90,15 @@ class Settings(BaseSettings):
     hosted_evidence_token_budget: int = 2500  # about 4 characters per token
     hosted_max_evidence_chunks: int = 5
     hosted_max_output_tokens: int = 400
+
+    # --- Retrieval (docs/ROADMAP.md B2) ---
+    # bm25   = SQLite FTS5 only (the default, and what the hosted image runs).
+    # hybrid = BM25 fused with dense vectors by reciprocal rank fusion. Needs the `embed` extra,
+    #          EMBED_MODEL_DIR (tokenizer.json + model.onnx) and vectors in the index
+    #          (scripts/embed_index.py). Anything missing means BM25 only, logged once.
+    retrieval_mode: Literal["bm25", "hybrid"] = "bm25"
+    embed_model_dir: Path | None = None
+    embed_model_id: str = "bge-small-en-v1.5"
 
     # --- Index download (hosted). The DB is a GitHub Release asset, never in Git. ---
     # local    = use campuspilot_db_path as it is (the original behaviour).
@@ -113,6 +130,11 @@ class Settings(BaseSettings):
     imap_timeout_s: float = 20.0
     mail_max_scan: int = 200  # most recent mails looked at per question
     webmail_url: str = "https://webmail.iitb.ac.in"  # base for "open this mail" links
+    # Read deadlines from PDF attachments (roadmap D2). Off by default: it fetches whole mails
+    # (up to mail_pdf_fetch_bytes each, for at most mail_pdf_max_mails mails per question).
+    mail_pdf_deadlines: bool = False
+    mail_pdf_max_mails: int = 5
+    mail_pdf_fetch_bytes: int = 6_000_000
     # ASC Internal (campus network or IITB VPN; plain LDAP form). CONTRACT §11.8
     asc_base_url: str = "https://asc.iitb.ac.in"
     asc_timeout_s: float = 15.0  # per request
@@ -130,6 +152,11 @@ class Settings(BaseSettings):
     clarify_precheck: bool = True
     # After a document search, also look up registry portal links (agent/orchestrator.py).
     auto_official_links: bool = True
+    # Grounding guard (ROADMAP B1, agent/orchestrator.py): the backend makes sure a document
+    # search ran, and an institutional answer with no valid citation is regenerated once, then
+    # replaced by the abstain sentence. "cloud" = bring-your-own-key and fallback models only
+    # (local Gemma keeps its measured behaviour); "all" = every model; "off" = never.
+    grounding_guard: Literal["off", "cloud", "all"] = "cloud"
 
     @property
     def hosted(self) -> bool:
@@ -168,6 +195,14 @@ class Settings(BaseSettings):
     @classmethod
     def _resolve_against_repo_root(cls, value: Path) -> Path:
         # Relative paths in .env mean "relative to the repo root", whatever the cwd is.
+        return value if value.is_absolute() else REPO_ROOT / value
+
+    @field_validator("embed_model_dir", mode="after")
+    @classmethod
+    def _resolve_model_dir(cls, value: Path | None) -> Path | None:
+        if value is None:
+            return None
+        value = value.expanduser()
         return value if value.is_absolute() else REPO_ROOT / value
 
     @field_validator("gcal_client_file", "asc_public_cache_dir", mode="after")

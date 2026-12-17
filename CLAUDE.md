@@ -41,6 +41,8 @@ It runs in two modes, from one codebase:
 
 - `make setup` installs dependencies. `make dev` runs the real app; it needs the tunnel
   (`make tunnel-check`). `make mock-dev` uses a fake model and needs no tunnel.
+- On Windows or Linux without `make`: `python scripts/run.py <command>` has the same commands
+  (`setup`, `dev`, `mock-dev`, `test`, ...).
 - `make test` runs everything offline: pytest, ruff, eslint, tsc, next build and Playwright smoke.
   It must pass before any push.
 - `make secrets-check` runs the security sweep.

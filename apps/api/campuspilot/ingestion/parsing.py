@@ -10,6 +10,7 @@ from urllib.parse import quote, urldefrag, urljoin, urlparse
 from bs4 import BeautifulSoup, Tag
 
 from campuspilot.ingestion.dates import extract_published_at
+from campuspilot.ingestion.ocr import OCR_DPI, OCR_PARSER_SUFFIX, OcrError, OcrFn
 
 
 @dataclass
@@ -131,8 +132,12 @@ def parse_html(html: bytes | str, url: str = "") -> ParsedDoc:
     return doc
 
 
-def parse_pdf(data: bytes, fallback_title: str = "") -> ParsedDoc:
+def parse_pdf(data: bytes, fallback_title: str = "", ocr: OcrFn | None = None) -> ParsedDoc:
     """One section per page (PyMuPDF). Pages with no text are skipped.
+
+    With `ocr`, a page that has no text layer (a scan) is rendered at OCR_DPI and read by
+    `ocr`; if any page was read that way the parser is `pymupdf+ocr` (see ingestion/ocr.py).
+    A page whose OCR fails or finds nothing is skipped, as before.
 
     PyMuPDF is the optional `pdf` extra (large: it pulls onnxruntime and numpy), so it is
     imported here. The hosted API never parses PDFs: its index is downloaded pre-built.
@@ -140,6 +145,7 @@ def parse_pdf(data: bytes, fallback_title: str = "") -> ParsedDoc:
     import pymupdf  # optional dependency, see pyproject [pdf]
 
     sections: list[Section] = []
+    used_ocr = False
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
         meta_title = _clean((pdf.metadata or {}).get("title") or "")
         # Link text that is just a URL is not a title.
@@ -147,8 +153,15 @@ def parse_pdf(data: bytes, fallback_title: str = "") -> ParsedDoc:
         title = hint or meta_title
         for number, page in enumerate(pdf, start=1):
             text = page.get_text("text").strip()
+            if not text and ocr is not None and page.get_images():
+                try:
+                    text = ocr(page.get_pixmap(dpi=OCR_DPI).tobytes("png")).strip()
+                except OcrError:
+                    text = ""
+                used_ocr = used_ocr or bool(text)
             if text:
                 sections.append(Section(heading_path=title, text=text, page=number))
-    doc = ParsedDoc(title=title, sections=sections, parser="pymupdf")
+    parser = "pymupdf" + (OCR_PARSER_SUFFIX if used_ocr else "")
+    doc = ParsedDoc(title=title, sections=sections, parser=parser)
     doc.published_at = extract_published_at(doc.full_text, title)
     return doc

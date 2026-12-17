@@ -42,7 +42,7 @@ One log line per request: `request_id model mode tools=[..] chunks=[..] latency_
 ## 3. SSE stream from `POST /v1/chat`
 
 Each event is `event: <name>\ndata: <json>\n\n`. Order:
-`status` → (`tool` start/done pairs)* → `sources` (0 or 1 time, before the first token) → `token`* → `done`.
+`status` → (`tool` start/done pairs)* → `sources` (0 or 1 time, before the first token) → `token`* → `trace`? → `done`.
 An `error` event may replace everything after `status` and ends the stream.
 
 ```
@@ -56,9 +56,29 @@ event: done     data: {"citations":["S1","M2"],"follow_up":null|{"question":"...
 event: error    data: {"code":"MODEL_OFFLINE|TIMEOUT|BAD_REQUEST|RATE_LIMITED|INTERNAL","message":"human-friendly text"}
 ```
 
+**Debug trace (ROADMAP B3, local mode only).** `ChatRequest` has an optional `debug: bool`
+(default `false`). When it is `true` and `DEPLOY_MODE=local`, the server sends one `trace` event
+just before `done` (not on `error`). Hosted mode accepts the field and never sends a trace.
+
+```
+event: trace    data: {"routing":"model|no_tools|forced_search|forced_mail|forced_asc|clarify_precheck|cloud_asc_refusal",
+                       "tools":[{"name":"search_campus_docs","kind":"doc","arguments":{"query":"..."},"state":"done|error",
+                                 "duration_ms":12,"auto":false,"results":6}],
+                       "chunks":[{"tool_index":0,"rank":1,"chunk_id":42,"source_id":"acad-calendar","title":"...",
+                                  "locator":"Autumn, p. 2","tier":1,"score":7.125,"evidence_id":"S1","cited":true,
+                                  "preview":"first 160 characters"}]}
+```
+
+`auto: true` marks a call the server made itself (forced search, automatic official-link lookup,
+clarification pre-check). Arguments are trimmed to 200 characters. Only document chunks are
+listed; Moodle, Webmail and ASC results are counted (`results`) and never copied into the trace.
+The server does not log or store the trace, and the UI keeps it in memory only.
+
 `SourceItem` = `{id, title, issuer, url, locator, checked_at, kind: "doc"|"moodle", snippet,
-course, due_at, activity_url, demo}`. A `moodle` item with `due_at` is drawn as a deadline card.
-`demo: true` means fixture data; the UI must label it "Demo data".
+from_scan, course, due_at, activity_url, demo}`. A `moodle` item with `due_at` is drawn as a deadline card.
+`demo: true` means fixture data; the UI must label it "Demo data". `from_scan: true` (default
+`false`) means a `doc` whose text was read by OCR from a scanned PDF (document parser
+`pymupdf+ocr`); the UI must show "From a scan, verify against the PDF" on its card and preview.
 
 Tool labels (exact strings for the UI): `search_campus_docs` → "Searching campus documents",
 `get_official_link` → "Finding the official page", `list_my_courses` → "Reading your Moodle courses",
@@ -135,6 +155,14 @@ Tool results go back to the model as a `role: "tool"` message whose content is e
 </evidence>
 ```
 
+Chunk text is defused before it is wrapped (`tools/untrusted.py`): every spelling of `<evidence>`,
+`</evidence>` and `<note>` (any case, spaces, attributes, zero-width characters, full-width
+brackets) and chat-template control tokens such as `<start_of_turn>` or `<|im_start|>` become
+`[tag removed]`, so retrieved text cannot close its block, forge another block or a tool note,
+or fake a new turn. Mail text gets the same treatment for `<mail>` (§11.4). The E1 suite
+(`tests/test_injection_suite.py`, fixtures in `data/fixtures/injection/`) checks this and the
+structural limits: tools are chosen before any evidence exists, and the answer call has no tools.
+
 IDs are assigned by the orchestrator per turn, in order of first appearance (S1.. docs, M1.. Moodle).
 Docs get **one id per document URL**: further chunks of the same document are merged into that id
 (locator becomes e.g. "p. 2, p. 5"), so the UI shows one card per document. Moodle: one id per
@@ -153,6 +181,12 @@ with `mode=fallback` and `ALLOW_PERSONAL_DATA_TO_CLOUD=false`, Moodle tools are 
   evidence is missing). The backend replaces the model's wording with one fixed sentence
   ("I couldn't verify this in my sources, so I won't guess. …"), sets `answer_kind="abstain"`,
   and fills `office_links` from `get_official_link` (it calls it itself if the model didn't).
+  Grounding guard (setting `GROUNDING_GUARD`, default `cloud` = `byok` and `fallback` modes):
+  when a document tool ran, the answer's tokens are held back until its first valid citation.
+  An answer that ends with no valid citation is never shown; the model is asked once more
+  (same evidence plus one reminder). If that answer is also uncited, the backend sends the
+  abstain sentence, sets `answer_kind="abstain"` and adds a limitation. If the model looked up
+  only a portal link, the backend also runs `search_campus_docs` with the question.
 - `answer`: everything else.
 
 ## 7. SQLite (`data/campuspilot.db`, gitignored) — owned by data
@@ -197,7 +231,7 @@ Local mode (`DEPLOY_MODE=local`, the default) behaves as in §2–§9, except §
 | lead | as §1, plus `campuspilot/llm/providers.py`, `DEPLOY_MASTER_PROMPT.md`, `.python-version`, `.nvmrc`, root configs |
 | backend | `campuspilot/{main.py,api/,agent/,llm/ (not providers.py),tools/}`, `tests/test_api*`, `tests/test_agent*`, `tests/test_llm*`, `tests/test_hosted*`, `tests/test_privacy*` |
 | moodle | `campuspilot/moodle/`, `scripts/moodle_check.py`, `tests/test_moodle*` |
-| infra | `apps/api/Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/`, `campuspilot/index_release.py`, `scripts/release_index.py`, `tests/test_index_release*` |
+| infra | `apps/api/Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/`, `campuspilot/index_release.py`, `scripts/release_index.py`, `scripts/index_changes.py`, `tests/test_index_release*`, `tests/test_index_changes.py` |
 | frontend | `apps/web/` |
 
 ### 10.2 Bring-your-own-key headers
@@ -278,7 +312,11 @@ GitHub Action `build-index.yml` (manual + weekly Monday 03:00 IST = Sunday 21:30
 then `scripts/release_index.py` writes `manifest.json` (per source: id, url, fetched_at, sha256 of each
 document) and `SHA256SUMS`, and creates release `index-YYYY-MM-DD` with assets `campuspilot.db`,
 `manifest.json`, `SHA256SUMS`. It commits nothing and refuses to publish an index with fewer than
-100 chunks. With `INDEX_SOURCE=release` the API (`campuspilot/index_release.py`, at startup, ≤ 30 s)
+100 chunks. Before ingesting it downloads `manifest.json` of the newest earlier `index-*` release (REST
+only); `scripts/index_changes.py` then compares the two manifests by (source id, URL) and prints which
+documents were changed (sha256 differs), added or removed. The report goes to the job log, the job
+summary and the release notes. It is informational and never blocks the release; with no previous
+manifest every document counts as added. With `INDEX_SOURCE=release` the API (`campuspilot/index_release.py`, at startup, ≤ 30 s)
 downloads the newest `index-*` release from `INDEX_REPO`, verifies the SHA-256, and uses it; on any
 failure it builds the fixture demo index (`ingestion/demo.py`) and reports `index:"fallback"`.
 Downloads follow redirects only to `github.com`, `api.github.com`, `objects.githubusercontent.com`,
@@ -384,6 +422,15 @@ date is not uncertain and the data is not demo. `DetectedEvent.id = event_key(me
 - Event detection: rules first (dates, times, venues, known institute senders), then the model
   fills fields. A date is kept only if the rules or the model point at text in the mail
   (`date_text`); otherwise `start=None`, `date_uncertain=true`. Never invent a date.
+- PDF attachments (`MAIL_PDF_DEADLINES`, off by default; roadmap D2): PyMuPDF reads the text
+  locally (at most 3 PDFs per mail, 5 MB, 10 pages), and **no model sees it**. Rules keep a
+  sentence only when it has a deadline phrase and an absolute date (relative words are ignored).
+  The event gets `found_in="pdf"`, `attachment_name` and `evidence` (that sentence, cut after the
+  date or its time). Before it is returned, `evidence` must occur in the PDF text word for word
+  (whitespace aside) and `date_text` must occur in `evidence` and parse to `start`. At most 3
+  events per PDF and 5 per mail. A mail with a PDF is fetched again whole (`BODY.PEEK[]<0.N>`,
+  6 MB cap, the 5 newest such mails per question). The id stays `event_key(message_id, start)`,
+  so a PDF deadline at the same start as the mail's own event is one card (the mail's).
 - Never log mail text, subjects, bodies, ASC pages, grades, passwords, OTPs, cookies or tokens.
 
 ### 11.5 Endpoints (local only; router mounted only when `DEPLOY_MODE=local`)
@@ -551,3 +598,37 @@ are never read." plus a "Refresh ASC data" button (shows `refreshed_at`).
 **`make asc-check`** (`scripts/asc_check.py`): uses the Keychain login, prints counts only:
 timetable slots, current courses, registration window open/closed + count, scholarship month view (a note, no fee rows), profile
 fields filled, offered IE courses Autumn 2026.
+
+## 13. Moodle course-file download (roadmap D3; local only, read-only)
+
+Code: `campuspilot/moodle/files.py`, endpoints `campuspilot/api/moodle_files.py`, schemas
+`campuspilot/schemas/moodle_files.py`. The router is mounted only in local mode, and both endpoints
+answer 404 `NOT_AVAILABLE` unless `MOODLE_FILES_ENABLED=true`. Download is never a model tool, and
+no file name or file content goes to any model.
+
+| Method & path | Body → response | Notes |
+|---|---|---|
+| `GET /v1/moodle/files?course=IE624` | → `CourseFilesOutput{course, files: [CourseFile], mode, demo, note}` | `type: file` entries of `core_course_get_contents`. The Moodle URL stays on the server; `CourseFile.id` is a hash of course id + URL. Calendar-link and demo modes return a `note` and no files. |
+| `POST /v1/moodle/files/download` | `DownloadFilesRequest{course_code, file_ids?, dest_dir}` → `DownloadFilesOutput{saved, skipped, failed, items}` | Needs `X-CampusPilot-Confirm: yes` and the rate limit. `file_ids` omitted = every file (at most 100). |
+
+- **Token only.** A web-service token is needed (`MOODLE_TOKEN` or the Keychain). With a calendar
+  link: 409 `NOT_CONNECTED`, "Downloading course files needs a Moodle web-service token…".
+- **What is fetched.** Only `https://<MOODLE_BASE_URL host>/webservice/pluginfile.php/…` links from
+  the course contents, with the token added as the `token` query field (other fields kept). No
+  redirects followed; a redirect, a non-200 answer or Moodle's HTTP-200 JSON error makes that file
+  `failed`.
+- **Politeness.** One job at a time (a second one gets 409 `BUSY`); files one after another, at
+  least `MOODLE_DOWNLOAD_INTERVAL_S` (1 s) apart; `MOODLE_DOWNLOAD_TIMEOUT_S` (60 s) per file.
+- **Size.** `MOODLE_DOWNLOAD_MAX_MB` (50) per file, checked on the listed size, the
+  `content-length` and while streaming.
+- **Folder.** `dest_dir` must be an absolute, existing, writable folder outside the repository
+  (400 `BAD_REQUEST` otherwise; the path is never echoed). Files go to
+  `<dest>/<course short name>/<section>/<Moodle folder path>/<file name>`, every part cleaned
+  (no `/ \ : * ? " < > |` or control characters, no leading or trailing dots, Windows reserved
+  names prefixed with `_`, at most 120 characters). The real path must stay inside `dest_dir`,
+  symlinks included.
+- **Never overwrites.** Same name and same size already there → `skipped`. Same name, other size →
+  saved as `name (2).ext`. Bytes go to a hidden `.campuspilot-*.part` file that is renamed only
+  when complete and deleted on any failure.
+- **Never echoed or logged:** the token, file URLs, the destination path. Item paths are relative
+  to `dest_dir`.

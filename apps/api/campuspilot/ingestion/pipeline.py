@@ -14,6 +14,7 @@ from campuspilot.config import get_settings
 from campuspilot.ingestion import db
 from campuspilot.ingestion.chunking import chunk_sections
 from campuspilot.ingestion.fetcher import Fetcher, FetchResult, fetch_via_passpoli
+from campuspilot.ingestion.ocr import default_ocr
 from campuspilot.ingestion.parsing import ParsedDoc, parse_html, parse_pdf
 from campuspilot.ingestion.registry import SourceRow
 
@@ -45,9 +46,10 @@ def is_pdf(content: bytes, content_type: str = "") -> bool:
 
 
 def parse_bytes(content: bytes, content_type: str, url: str, title_hint: str = "") -> ParsedDoc:
-    """Pick the right parser for the bytes."""
+    """Pick the right parser for the bytes. Scanned PDF pages are OCR'd when Tesseract is
+    installed (ingestion/ocr.py)."""
     if is_pdf(content, content_type):
-        return parse_pdf(content, fallback_title=title_hint)
+        return parse_pdf(content, fallback_title=title_hint, ocr=default_ocr())
     return parse_html(content, url)
 
 

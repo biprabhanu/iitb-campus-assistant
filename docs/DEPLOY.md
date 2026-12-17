@@ -43,7 +43,7 @@ The live values are filled in below: the API is `https://campuspilot-api-mve5.on
    gh workflow run build-index.yml
    ```
 
-2. Wait for the run to finish. It creates a release named `index-YYYY-MM-DD` (a numeric suffix is added if that tag exists) with assets `campuspilot.db`, `manifest.json` and `SHA256SUMS`. It commits nothing. It also runs weekly, Monday 03:00 IST.
+2. Wait for the run to finish. It creates a release named `index-YYYY-MM-DD` (a numeric suffix is added if that tag exists) with assets `campuspilot.db`, `manifest.json` and `SHA256SUMS`. It commits nothing. It also runs weekly, Monday 03:00 IST. The run summary and the release notes list the documents that changed, were added or were removed since the previous `index-*` release (`scripts/index_changes.py`).
 3. In Render, restart the service (**Manual Deploy** -> **Restart**, or the service menu). The API downloads the newest `index-*` release at startup, checks the SHA-256, and uses it.
 4. Check the result:
 
@@ -132,6 +132,7 @@ Optional settings from `apps/api/campuspilot/config.py` that matter in hosted mo
 | `MAX_TOOL_CALLS` | `4` | Maximum tool calls per question. |
 | `CLARIFY_PRECHECK` | `true` | One short model call that decides whether to ask a clarifying question. |
 | `AUTO_OFFICIAL_LINKS` | `true` | After a document search, also add official portal links. |
+| `GROUNDING_GUARD` | `cloud` | `cloud` (bring-your-own-key and fallback models), `all` or `off`. Adds a document search if the model only looked up a link; an answer with no valid citation is regenerated once (one extra model call on the student's key), then replaced by the abstain sentence. |
 | `CAMPUSPILOT_MOCK_LLM` | `false` | Scripted fake model. Headers are still required. For tests only. |
 
 Ignored in hosted mode (local only): `OLLAMA_*`, `LLM_FALLBACK_*`, `MOODLE_TOKEN`, `MOODLE_ICAL_URL`, `ALLOW_PERSONAL_DATA_TO_CLOUD`.

@@ -4,8 +4,8 @@ One call per mail, with NO tools (`llm.chat(messages, None)`). Without tools a h
 has nothing to act on; the worst it can do is make the model write odd JSON, and everything we
 take from that JSON is checked against the mail's own text before it is used:
 
-- the mail is wrapped in `<mail>` tags, any `<mail>` / `</mail>` inside it is defused, and the
-  system message says the content is untrusted data;
+- the mail is wrapped in `<mail>` tags, any `<mail>` / `</mail>` or chat-template control token
+  inside it is defused, and the system message says the content is untrusted data;
 - a date from the model is kept only if its `date_text` phrase really occurs in the mail and
   our own date rules parse that phrase to the same day (never invented);
 - a venue must occur in the mail text; the category must be one of our fixed values.
@@ -14,7 +14,6 @@ take from that JSON is checked against the mail's own text before it is used:
 from __future__ import annotations
 
 import json
-import re
 from datetime import date, time
 from typing import Literal
 
@@ -24,6 +23,7 @@ from campuspilot.llm.base import LLMClient
 from campuspilot.mail.events import IST, combine, find_dates, find_times
 from campuspilot.mail.parsing import ParsedMail, collapse
 from campuspilot.schemas.connectors import DetectedEvent, event_key
+from campuspilot.tools.untrusted import defuse as defuse_tags
 
 MAX_MAIL_CHARS = 3000  # how much of one mail the model sees
 
@@ -42,12 +42,11 @@ SYSTEM_PROMPT = (
     "not clearly state a date, use null. Never guess a date."
 )
 
-_MAIL_TAG = re.compile(r"<\s*/?\s*mail\b[^>]*>", re.I)
-
 
 def defuse(text: str) -> str:
-    """Remove anything that looks like our wrapper tag, so mail text cannot close `<mail>`."""
-    return _MAIL_TAG.sub("[tag removed]", text)
+    """Remove anything that looks like our wrapper tag (any spelling, including zero-width and
+    full-width tricks) and chat-template control tokens, so mail text cannot close `<mail>`."""
+    return defuse_tags(text, ("mail",))
 
 
 def wrap_mail(mail: ParsedMail) -> str:

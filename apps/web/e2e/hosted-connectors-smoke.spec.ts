@@ -24,7 +24,7 @@ async function openHostedSettings(page: Page, seen?: string[]) {
 test("hosted Settings: same section order as local, with a Connectors guide", async ({ page }) => {
   const dialog = await openHostedSettings(page);
   const names = await dialog.getByRole("heading", { level: 3 }).allTextContents();
-  expect(names).toEqual(["AI key", "Moodle", "Connectors", "Model status", "Local data"]);
+  expect(names).toEqual(["AI key", "Moodle", "Connectors", "Model status", "Feedback", "Local data"]);
   await expect(dialog.getByText("Moodle works here: paste your Moodle calendar link")).toBeVisible();
   for (const id of ["webmail", "asc", "gcal"]) {
     const card = dialog.getByTestId(`hosted-connector-${id}`);
