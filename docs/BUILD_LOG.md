@@ -148,3 +148,10 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 
 - C1: Saanvi approved all 13 rows on 12 Dec 2026; 12 switched to `ingest`, SRC-LIBRARY to `link_only` (the suggested handling).
 - C1: a test ingest (scratch DB, Passpoli fallback off) gave 50 documents and 230 chunks; nine rule-book PDFs 404 on the official site, including the current UG rule book, and three 2026-27 fee circulars are scans without text (C2 OCR would cover them).
+- C4 (12 Dec 2026): 32 department, centre and school rows proposed as `needs_review` from https://www.iitb.ac.in/academic-units (16 departments, 13 academic centres, 3 schools); IEOR skipped because C1 proposes it; service centres (CC, CDEEP, PPCCLT, WMC, ASC) and the Makerspace left out as they are not departments, centres or schools.
+- C4: the list links aero, CDTIS and CSRE over http; the rows use https because a HEAD over https returned 200 for each.
+- C4: MOCCM appears twice on the list (som.iitb.ac.in/motilal/ and moccm.iitb.ac.in); the row uses the centre's own host. MEMS has no own host on the list, so its row uses www.iitb.ac.in/mems/en as linked.
+- C4: short names in the notes come only from the list's own abbreviations or the unit's host name (ME, CSE, HSS, C-MInDS); course-code prefixes were not added because no official page was checked for them in this run.
+- C4: `get_official_link` keeps a 2-4 letter all-capitals word even if it is a stopword ("ME", "IT"); a topic written entirely in capitals keeps none.
+- C4: the approval gate (`get_official_link` offers only `ingest` and `link_only` rows) is copied line for line from the C1 pull request, so the 32 proposed rows are not offered on main whichever pull request merges first.
+- C4: Saanvi approved all 32 rows on 12 Dec 2026; they are `link_only` (the suggested handling): the official link is offered, no department site is fetched or indexed.

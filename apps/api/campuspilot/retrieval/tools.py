@@ -228,6 +228,22 @@ def _to_hit(row: sqlite3.Row, score: float) -> DocChunkHit:
 # ---------- get_official_link ----------
 
 
+def link_topic_tokens(topic: str) -> list[str]:
+    """Tokens for a link lookup: `tokenize`, but a short all-caps code is kept even if it is a
+    stopword, so "ME" (Mechanical Engineering) or "IT" still count. A topic written entirely in
+    capitals ("WHERE IS THE ME OFFICE") keeps no stopwords, because there capitals carry no signal.
+    """
+    words = re.findall(r"[A-Za-z0-9]+", topic)
+    keep_codes = not (len(words) > 1 and topic.upper() == topic)
+    tokens = []
+    for word in words:
+        low = word.lower()
+        is_code = keep_codes and 2 <= len(word) <= 4 and word.isupper()
+        if low not in STOPWORDS or is_code:
+            tokens.append(low)
+    return list(dict.fromkeys(tokens))  # unique, keep order
+
+
 def _stem(word: str) -> str:
     """Very small stemmer so 'complaints' matches 'complaint'."""
     for suffix in ("ing", "es", "s", "ed"):
@@ -273,7 +289,7 @@ def get_official_link(
     anything has been ingested. Only approved rows are offered: `blocked` rows and proposed
     `needs_review` rows (not yet approved by a human) are never shown.
     """
-    tokens = tokenize(args.topic)
+    tokens = link_topic_tokens(args.topic)
     if not tokens:
         return GetOfficialLinkOutput()
     try:
