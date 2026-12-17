@@ -161,3 +161,8 @@ Short notes per phase: decisions, conflicts and anything a teammate should know.
 - D2: a PDF event needs a deadline phrase and an absolute date in the same sentence (or a deadline line plus the next line, for table rows); relative dates ("next Friday", "tomorrow") are ignored because the PDF's own date is unknown.
 - D2: mails with a PDF are fetched again whole with BODY.PEEK[]<0.6000000> (still read-only), at most 5 per question; the extra traffic is why MAIL_PDF_DEADLINES is off by default until a live check on a real inbox.
 - D2: a PDF event keeps id = event_key(message_id, start) so the Google Calendar Add check is unchanged; a PDF deadline at the same start as the mail's own event collapses into the mail's card.
+- D1 slice 1 (14 Dec 2026): deterministic feasibility core in `campuspilot/planner/` (clashes, prerequisites, credits); no tool, routing or UI yet (slice 2).
+- D1: clash times come from ASC's own Running Courses slot cell ("4 Mon-4A-11:35:00-12:30:00- ..."), not from a hand-copied slot table; a meeting ASC lists without times is reported as unchecked, never guessed.
+- D1: prerequisite rules are judged only when they are plain AND/OR with brackets; AND and OR mixed without brackets, or any other word, is "unparsed" and left to the student. Several rules for one course (one per program group) with mixed results give "depends_on_program".
+- D1: no built-in credit limit; the caller passes it, and without one the credit check says "not_checked" (the official rule is a human item). Audit and dropped courses are not counted (needs_human_review).
+- D1: "taken" means listed in a past semester of the ASC record; grades are never read, so the checker cannot tell passed from failed and the answer must say so.
